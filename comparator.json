@@ -1,0 +1,30 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow350445.kreweras_det",
+    "Mathoverflow350445.macmahon_det",
+    "Mathoverflow350445.stembridge_hopkins_lai_pfaffian",
+    "Mathoverflow350445.spp_two_row_formula",
+    "Mathoverflow350445.spp_separation_rank_exact",
+    "Mathoverflow350445.spp_height_one_hessenberg_det",
+    "Mathoverflow350445.row_separated_det_iff",
+    "Mathoverflow350445.spp_height_one_two_row_dets",
+    "Mathoverflow350445.unit_slope_row_separated_two_row_iff",
+    "Mathoverflow350445.governing_cubic_irreducible_and_roots",
+    "Mathoverflow350445.spp_two_complex_ridge_cubic_classification",
+    "Mathoverflow350445.spp_two_row_complex_ridge_and_binom_iff",
+    "Mathoverflow350445.spp_two_row_real_ridge_and_binom_iff",
+    "Mathoverflow350445.spp_two_row_affine_int_binom_iff",
+    "Mathoverflow350445.mathoverflow_350445_disproof",
+    "Mathoverflow350445.spp_two_row_bordered_choose_det",
+    "Mathoverflow350445.spp_two_row_bordered_size_lower_bound",
+    "Mathoverflow350445.no_pairwise_ridge_pfaffian"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}

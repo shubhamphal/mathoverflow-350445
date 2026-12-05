@@ -1,0 +1,279 @@
+version: v0.4
+project:
+  name: mathoverflow-350445
+  description: Self-contained Lean 4 formalization resolving MathOverflow question 350445 (posed by Sam
+    Hopkins, January 14, 2020) on single-binomial determinantal formulas and Pfaffians for bounded shifted
+    plane partitions SPP^m(lam) of strict partition shape lam = (lam_0 > ... > lam_{l-1} > 0) with entries
+    in {0, ..., m}. Disproves universal l x l single-binomial determinants with rational or complex weights
+    and integer-affine upper and lower indices (failing at l = 2 for all m >= 2), and determines exact
+    existence thresholds across arbitrary row-separated l x l determinants (l = 1 or m <= 1, with a uniform
+    m = 1 lower-Hessenberg binomial-difference formula and exact separation rank m + 1), complex 2 x 2
+    polynomial ridge and single-binomial determinants (m <= 2, governed at m = 2 by the Q-irreducible
+    cubic 4 X^3 - 117 X^2 + 783 X - 1458), real-slope and variable-lower-index Z-affine 2 x 2 single-binomial
+    determinants (m <= 1), bordered (m + 3) x (m + 3) pure Nat.choose determinants (with bordered size
+    lower bound m + 2), and pairwise complex polynomial ridge Pfaffians (impossible whenever m >= 6 ceil(l
+    / 2) - 5), alongside self-contained proofs of the Kreweras, MacMahon, and Stembridge-Hopkins-Lai formulas.
+  authors:
+  - Shubham Milind Phal
+  - Gemini (Google DeepMind)
+  license: Apache-2.0
+  responsible_maintainers:
+  - Shubham Milind Phal
+classification:
+  arxiv:
+  - math.CO
+  msc2020:
+  - 05A15
+  - 05E10
+  - 15A15
+sources:
+- type: original-proof
+  title: Determinantal Formulas and Algebraic Obstructions for Plane Partitions of Shifted Shape
+  authors:
+  - Shubham Milind Phal
+  - Gemini (Google DeepMind)
+  year: 2026
+  url: https://github.com/shubhamphal/mathoverflow-350445/blob/main/paper/mathoverflow_350445.pdf
+  relationship: other
+  license: Apache-2.0
+  author_endorsement: participated
+- type: other
+  title: Determinantal formula for plane partitions of shifted shape
+  authors:
+  - Sam Hopkins
+  year: 2020
+  url: https://mathoverflow.net/questions/350445
+  relationship: background
+  license: CC-BY-SA-4.0
+  author_endorsement: not-contacted
+- type: paper
+  title: Binomial determinants, paths, and hook length formulae
+  authors:
+  - I. Gessel
+  - G. Viennot
+  year: 1985
+  url: https://doi.org/10.1016/0001-8708(85)90121-5
+  relationship: background
+  license: unknown
+  author_endorsement: not-contacted
+- type: paper
+  title: Plane partitions of shifted double staircase shape
+  authors:
+  - Sam Hopkins
+  - T. Lai
+  year: 2021
+  url: https://doi.org/10.1016/j.jcta.2021.105486
+  relationship: background
+  license: unknown
+  author_endorsement: not-contacted
+- type: paper
+  title: Minor summation formula of Pfaffians
+  authors:
+  - M. Ishikawa
+  - M. Wakayama
+  year: 1995
+  url: https://doi.org/10.1080/03081089508818403
+  relationship: background
+  license: unknown
+  author_endorsement: not-contacted
+- type: paper
+  title: On the generating functions for certain classes of plane partitions
+  authors:
+  - S. Okada
+  year: 1989
+  url: https://doi.org/10.1016/0097-3165(89)90073-3
+  relationship: background
+  license: unknown
+  author_endorsement: not-contacted
+- type: paper
+  title: Nonintersecting paths, Pfaffians, and plane partitions
+  authors:
+  - J. R. Stembridge
+  year: 1990
+  url: https://doi.org/10.1016/0001-8708(90)90070-4
+  relationship: background
+  license: unknown
+  author_endorsement: not-contacted
+- type: paper
+  title: Polynomial identities and Hauptmoduln
+  authors:
+  - W. W. Stothers
+  year: 1981
+  url: https://doi.org/10.1093/qmath/32.3.349
+  relationship: background
+  license: unknown
+  author_endorsement: not-contacted
+status:
+  completeness: complete
+  scope_summary: All 15 public definitions and 18 exported theorems resolving MathOverflow 350445 are
+    proved without sorry.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+  - propext
+  - Classical.choice
+  - Quot.sound
+automation:
+  methods:
+  - method: agent
+    models:
+    - Gemini
+    framework: Google DeepMind multi-agent proving harness
+    tool_setup: Gemini multi-agent system performing proof construction, Lean 4 formalization against
+      Mathlib, kernel and axiom verification, comparator checking, and AMS paper preparation.
+    scope: Proof discovery, Lean 4 formalization, and mathematical exposition.
+review:
+  status: self-assessed
+  reviewers:
+  - Shubham Milind Phal
+  notes: Verified with zero sorry declarations, strict Mathlib standard linter cleanliness, standard Lean
+    axioms only (propext, Classical.choice, Quot.sound), and independent comparator verification of all
+    18 exported theorems against Challenge.lean.
+dependencies:
+  lean: leanprover/lean4:v4.35.0-rc2
+  mathlib: v4.35.0-rc2
+entrypoints:
+- path: Mathoverflow350445.lean
+  description: Self-contained formalization and complete proofs of all 15 public definitions and 18 exported
+    theorems resolving MathOverflow 350445.
+- path: Challenge.lean
+  description: Standalone statement-only challenge module declaring all 15 public definitions and 18 theorem
+    targets with sorry placeholders for comparator verification.
+- path: Solution.lean
+  description: Solution wrapper module re-exporting Mathoverflow350445 for comparator verification.
+alignment:
+  fidelity: exact
+  definitions:
+  - lean: Mathoverflow350445.IsStrictPartition
+    source: paper/mathoverflow_350445.pdf (Section 6)
+    note: Mathoverflow350445.lean:L7373. Strict partition `lam = (lam_0 > ... > lam_{l-1} > 0)` of length
+      `l`.
+  - lean: Mathoverflow350445.IsShiftedCell
+    source: paper/mathoverflow_350445.pdf (Section 6)
+    note: Mathoverflow350445.lean:L7378. Membership `(i, j)` in the shifted Young diagram `S(lam)` (`i
+      < l`, `i <= j < i + lam_i`).
+  - lean: Mathoverflow350445.ShiftedPlanePartition
+    source: paper/mathoverflow_350445.pdf (Section 6)
+    note: Mathoverflow350445.lean:L7383. Bounded shifted plane partitions `SPP^m(lam)` on `S(lam)` with
+      entries in `{0, ..., m}`.
+  - lean: Mathoverflow350445.IsSkewCell
+    source: paper/mathoverflow_350445.pdf (Section 6)
+    note: Mathoverflow350445.lean:L7394. Membership `(i, j)` in the unshifted skew Young diagram `D(lam
+      / mu)`.
+  - lean: Mathoverflow350445.SkewPlanePartition
+    source: paper/mathoverflow_350445.pdf (Section 6)
+    note: Mathoverflow350445.lean:L7398. Bounded skew plane partitions `PP^m(lam / mu)` with entries in
+      `{0, ..., m}`.
+  - lean: Mathoverflow350445.PlanePartition
+    source: paper/mathoverflow_350445.pdf (Section 6)
+    note: Mathoverflow350445.lean:L7409. Bounded ordinary plane partitions `PP^m(lam)` of partition shape
+      `lam`.
+  - lean: Mathoverflow350445.intBinom
+    source: paper/mathoverflow_350445.pdf (Section 6)
+    note: Mathoverflow350445.lean:L7414. Generalized integer binomial coefficient `C(n, k)` on `Z x Z`
+      (zero for `k < 0`).
+  - lean: Mathoverflow350445.genBinom
+    source: paper/mathoverflow_350445.pdf (Section 6)
+    note: Mathoverflow350445.lean:L7419. Generalized binomial polynomial `C(x, k) = (prod_{r < k} (x -
+      r)) / k!` over a field `K`.
+  - lean: Mathoverflow350445.pfaffian
+    source: paper/mathoverflow_350445.pdf (Section 6)
+    note: Mathoverflow350445.lean:L7423. Pfaffian `Pf(A)` of an even-sized `2n x 2n` matrix over a commutative
+      ring `R`.
+  - lean: Mathoverflow350445.padStrict
+    source: paper/mathoverflow_350445.pdf (Section 6)
+    note: 'Mathoverflow350445.lean:L7431. Even-length padding of `lam : Fin l -> N` to length `2 * ((l
+      + 1) / 2)` by appending `0`.'
+  - lean: Mathoverflow350445.hopkinsLaiMatrix
+    source: paper/mathoverflow_350445.pdf (Section 6)
+    note: Mathoverflow350445.lean:L7436. The Stembridge-Hopkins-Lai `2r x 2r` skew-symmetric integer matrix
+      `H J H^T` for `#SPP^m(lam)`.
+  - lean: Mathoverflow350445.prependTwo
+    source: paper/mathoverflow_350445.pdf (Section 6)
+    note: 'Mathoverflow350445.lean:L7447. Prepending two leading parts `(a, b)` to a tail `tau : Fin t
+      -> N`.'
+  - lean: Mathoverflow350445.hessenbergOneEntry
+    source: paper/mathoverflow_350445.pdf (Section 6)
+    note: Mathoverflow350445.lean:L7452. Lower-Hessenberg entry `C(x + k, k) - C(x + k - 2, k - 2)` of
+      the uniform `m = 1` determinant.
+  - lean: Mathoverflow350445.borderedChooseUpper
+    source: paper/mathoverflow_350445.pdf (Section 6)
+    note: Mathoverflow350445.lean:L7456. Upper index `N_{i,j}(a, b)` of the `(m + 3) x (m + 3)` pure `Nat.choose`
+      matrix for `#SPP^m(a, b)`.
+  - lean: Mathoverflow350445.borderedChooseLower
+    source: paper/mathoverflow_350445.pdf (Section 6)
+    note: Mathoverflow350445.lean:L7462. Lower index `K_{i,j}` of the `(m + 3) x (m + 3)` pure `Nat.choose`
+      matrix for `#SPP^m(a, b)`.
+  statements:
+  - lean: Mathoverflow350445.kreweras_det
+    source: paper/mathoverflow_350445.pdf (Section 2.1)
+    note: Mathoverflow350445.lean:L7478. Kreweras single-binomial `l x l` determinant for bounded skew
+      plane partitions `#PP^m(lam / mu)`.
+  - lean: Mathoverflow350445.macmahon_det
+    source: paper/mathoverflow_350445.pdf (Section 2.1)
+    note: Mathoverflow350445.lean:L7489. MacMahon single-binomial `l x l` determinant for bounded ordinary
+      plane partitions `#PP^m(lam)`.
+  - lean: Mathoverflow350445.stembridge_hopkins_lai_pfaffian
+    source: paper/mathoverflow_350445.pdf (Lemma 2.1)
+    note: Mathoverflow350445.lean:L7497. Stembridge-Hopkins-Lai Pfaffian formula `#SPP^m(lam) = Pf(hopkinsLaiMatrix
+      lam m)`.
+  - lean: Mathoverflow350445.spp_two_row_formula
+    source: paper/mathoverflow_350445.pdf (Proposition 2.3)
+    note: Mathoverflow350445.lean:L7504. Closed two-row summation formula for `#SPP^m(a, b)` when `a >
+      b >= 1`.
+  - lean: Mathoverflow350445.spp_separation_rank_exact
+    source: paper/mathoverflow_350445.pdf (Theorem 1.1(3))
+    note: 'Mathoverflow350445.lean:L7513. Exact separation rank `m + 1` over `C` of `(a, b) |-> #SPP^m(a,
+      b, tau)` for every fixed strict tail `tau`.'
+  - lean: Mathoverflow350445.spp_height_one_hessenberg_det
+    source: paper/mathoverflow_350445.pdf (Theorem 1.1(2))
+    note: Mathoverflow350445.lean:L7528. Uniform `m = 1` lower-Hessenberg binomial-difference determinant
+      for `#SPP^1(lam)` for all `l`.
+  - lean: Mathoverflow350445.row_separated_det_iff
+    source: paper/mathoverflow_350445.pdf (Theorem 1.1(1))
+    note: Mathoverflow350445.lean:L7536. Arbitrary row-separated formulas `#SPP^m(lam) = det(M_{i,j}(lam_i))`
+      over `C` exist iff `l = 1` or `m <= 1`.
+  - lean: Mathoverflow350445.spp_height_one_two_row_dets
+    source: paper/mathoverflow_350445.pdf (Proposition 1.2)
+    note: Mathoverflow350445.lean:L7547. Two unweighted `2 x 2` single-binomial determinantal formulas
+      for `#SPP^1(a, b)` with coupled indices.
+  - lean: Mathoverflow350445.unit_slope_row_separated_two_row_iff
+    source: paper/mathoverflow_350445.pdf (Proposition 1.2)
+    note: Mathoverflow350445.lean:L7558. Unweighted unit-slope row-separated `2 x 2` binomial determinants
+      over `R` exist iff `m = 0`.
+  - lean: Mathoverflow350445.governing_cubic_irreducible_and_roots
+    source: paper/mathoverflow_350445.pdf (Lemma 3.7)
+    note: Mathoverflow350445.lean:L7569. `Q`-irreducibility, `p <= 9 / 4` upper bound, and three real
+      roots of `4 X^3 - 117 X^2 + 783 X - 1458`.
+  - lean: Mathoverflow350445.spp_two_complex_ridge_cubic_classification
+    source: paper/mathoverflow_350445.pdf (Theorem 1.3(2))
+    note: Mathoverflow350445.lean:L7582. Every complex `2 x 2` ridge determinant for `#SPP^2(a, b)` has
+      slopes `r_1 + r_2 = -3` with `Phi(r_1 r_2) = 0`.
+  - lean: Mathoverflow350445.spp_two_row_complex_ridge_and_binom_iff
+    source: paper/mathoverflow_350445.pdf (Theorem 1.3(1))
+    note: Mathoverflow350445.lean:L7596. Complex `2 x 2` polynomial ridge and weighted single-binomial
+      determinants for `#SPP^m(a, b)` exist iff `m <= 2`.
+  - lean: Mathoverflow350445.spp_two_row_real_ridge_and_binom_iff
+    source: paper/mathoverflow_350445.pdf (Theorem 1.3(3))
+    note: Mathoverflow350445.lean:L7614. Real-slope `2 x 2` polynomial ridge and single-binomial determinants
+      for `#SPP^m(a, b)` over `C` exist iff `m <= 1`.
+  - lean: Mathoverflow350445.spp_two_row_affine_int_binom_iff
+    source: paper/mathoverflow_350445.pdf (Theorem 1.4)
+    note: Mathoverflow350445.lean:L7635. Complex-weighted variable-lower-index `Z`-affine `2 x 2` single-binomial
+      determinants exist iff `m <= 1`.
+  - lean: Mathoverflow350445.mathoverflow_350445_disproof
+    source: paper/mathoverflow_350445.pdf (Theorem 1.4)
+    note: Mathoverflow350445.lean:L7649. Disproof of universal `l x l` rational-weighted `Z`-affine single-binomial
+      determinants for `#SPP^m(lam)`.
+  - lean: Mathoverflow350445.spp_two_row_bordered_choose_det
+    source: paper/mathoverflow_350445.pdf (Theorem 1.5(1))
+    note: Mathoverflow350445.lean:L7695. Explicit `(m + 3) x (m + 3)` unweighted `Nat.choose` determinant
+      for `#SPP^m(a, b)` for all `m >= 0`.
+  - lean: Mathoverflow350445.spp_two_row_bordered_size_lower_bound
+    source: paper/mathoverflow_350445.pdf (Theorem 1.5(1))
+    note: Mathoverflow350445.lean:L7704. Bordered dimension lower bound `K >= m + 1` (size `>= m + 2`)
+      for `#SPP^m(a, b) = det [[0, u(a)^T], [v(b), C]]`.
+  - lean: Mathoverflow350445.no_pairwise_ridge_pfaffian
+    source: paper/mathoverflow_350445.pdf (Theorem 1.5(2))
+    note: Mathoverflow350445.lean:L7719. No `2r x 2r` (`r = ceil(l / 2)`) pairwise complex polynomial
+      ridge Pfaffian equals `#SPP^m(lam)` for `m >= 6r - 5`.

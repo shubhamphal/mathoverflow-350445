@@ -1,0 +1,914 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage[hidelinks,hypertexnames=false,bookmarks=false]{hyperref}
+
+\urlstyle{same}
+\raggedbottom
+\allowdisplaybreaks
+
+\DeclareRobustCommand{\leandecl}[1]{\texttt{\frenchspacing #1}}
+\newcommand{\leanbase}{https://github.com/shubhamphal/mathoverflow-350445/blob/main/Mathoverflow350445.lean}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title[Determinantal Obstructions for Shifted Plane Partitions]{Determinantal Formulas and Algebraic Obstructions for Plane Partitions of Shifted Shape}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 05A15, 05E10; Secondary 15A15}
+\keywords{Shifted plane partitions, binomial determinants, Pfaffians, Kreweras formula, MacMahon formula, Stembridge theorem, separation rank, ridge functions, Mason--Stothers theorem}
+
+\begin{document}
+
+\begin{abstract}
+For a strict partition $\lambda = (\lambda_1 > \dots > \lambda_l > 0)$ and an integer $m \ge 0$, let $\mathrm{SPP}^m(\lambda)$ denote the set of shifted plane partitions of shape $\lambda$ with entries in $\{0, 1, \ldots, m\}$. Motivated by MacMahon's and Kreweras's single-binomial determinantal formulas for bounded ordinary and skew plane partitions, Sam Hopkins asked in 2020 (MathOverflow question 350445) whether $\#\mathrm{SPP}^m(\lambda)$ admits an analogous $l \times l$ single-binomial determinantal formula, and whether the entries of the Stembridge--Hopkins--Lai Pfaffian can be reduced to single binomial terms. We resolve both problems in the negative and establish sharp necessary and sufficient classifications across four natural hierarchies. First, for all $l \ge 1$ and $m \ge 0$, arbitrary functions $M_{i,j} : \mathbb{N} \to \mathbb{C}$ satisfy $\#\mathrm{SPP}^m(\lambda) = \det_{1 \le i,j \le l}\bigl(M_{i,j}(\lambda_i)\bigr)$ if and only if $l = 1$ or $m \le 1$: at $m = 1$ we prove a uniform lower-Hessenberg binomial-difference determinant for every $l$, while for every $l \ge 2$ and fixed strict tail $\tau$ we prove via a Pfaffian Schur-complement identity that $(a, b) \mapsto \#\mathrm{SPP}^m(a, b, \tau)$ has exact separation rank $m + 1$. Second, for two-row shapes $(a, b)$, a $2 \times 2$ complex polynomial ridge-function determinant $\det\bigl(f_{i,j}(\alpha_{i,j} a + \beta_{i,j} b)\bigr)$, and equivalently a complex-weighted single-binomial determinant $\det\bigl(c_{i,j} \binom{\alpha_{i,j} a + \beta_{i,j} b + \gamma_{i,j}}{k_{i,j}}\bigr)$, exists if and only if $m \le 2$, whereas restricting the linear-form directions $(\alpha_{i,j}, \beta_{i,j})$ to $\mathbb{R}^2$ lowers the threshold to $m \le 1$: at $m = 2$ an explicit complex single-binomial $2 \times 2$ determinant exists over a degree-$6$ number field and every complex $2 \times 2$ ridge representation is governed by the $\mathbb{Q}$-irreducible cubic $4p^3 - 117p^2 + 783p - 1458 = 0$, while all $m \ge 3$ are ruled out by a projective Mason--Stothers bound. Third, allowing arbitrary complex weights and arbitrary $\mathbb{Z}$-affine upper and lower indices $\det\bigl(c_{i,j}\binom{U_{i,j}(a,b)}{V_{i,j}(a,b)}\bigr)$, a $2 \times 2$ formula exists if and only if $m \le 1$; in particular, no universal $l \times l$ rational-weighted $\mathbb{Z}$-affine single-binomial determinant exists, failing already at $l = m = 2$. Fourth, $\#\mathrm{SPP}^m(a, b)$ is the determinant of an explicit $(m + 3) \times (m + 3)$ unweighted nonnegative binomial matrix (with bordered size lower bound $m + 2$), and for every $l \ge 2$ and $m \ge 6\lceil l/2 \rceil - 5$ no skew-symmetric matrix of pairwise complex polynomial ridge functions has Pfaffian equal to $\#\mathrm{SPP}^m(\lambda)$. All definitions, lemmas, and theorems are formalized and mechanically verified in Lean 4 with Mathlib in \leandecl{Mathoverflow\allowbreak{}350445.\allowbreak{}lean}.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{Plane partition determinants and the problem of Sam Hopkins}\label{subsec:problem}
+
+Let $\lambda = (\lambda_1 \ge \dots \ge \lambda_l \ge 0)$ be an ordinary partition of length at most $l$ and let $m \ge 0$ be an integer. A bounded plane partition of shape $\lambda$ with entries in $\{0, 1, \ldots, m\}$ is a filling of the Young diagram $D(\lambda) = \{(i, j) \in \mathbb{N}^2 : 1 \le i \le l,\; 1 \le j \le \lambda_i\}$ with integers from $\{0, 1, \ldots, m\}$ that decrease weakly along each row and down each column (equivalently, shifting every entry by $1$ replaces $\{0, \ldots, m\}$ by $\{1, \ldots, m + 1\}$, while omitting entries equal to $0$ identifies $\mathrm{PP}^m(\lambda)$ with plane partitions of shape at most $\lambda$ and entries in $\{1, \ldots, m\}$). MacMahon~\cite{macmahon1916} proved the classical $l \times l$ determinantal formula
+\[
+\#\mathrm{PP}^m(\lambda) = \det_{1 \le i, j \le l}\left[\binom{\lambda_i + m}{i - j + m}\right],
+\]
+and more generally, for any skew shape $\lambda / \mu$ with $\mu_i \le \lambda_i$, Kreweras~\cite{kreweras1965} (see also Gessel and Viennot~\cite{gessel1985}, Krattenthaler~\cite{krattenthaler2001}, Lindstrom~\cite{lindstrom1973}, and Stanley~\cite[Section~7.16]{stanley1999}) established the Jacobi--Trudi-type single-binomial determinant
+\[
+\#\mathrm{PP}^m(\lambda / \mu) = \det_{1 \le i, j \le l}\left[\binom{\lambda_i - \mu_j + m}{i - j + m}\right],
+\]
+where for $n, k \in \mathbb{Z}$ we adopt the standard convention
+\[
+\binom{n}{k} = \begin{cases}
+\dfrac{1}{k!} \displaystyle\prod_{r=0}^{k-1} (n - r), & k \ge 0, \\[8pt]
+0, & k < 0,
+\end{cases}
+\]
+supplemented in Kreweras's formula by replacing the $(i, j)$-entry with $0$ whenever $\lambda_i - \mu_j < i - j$ (which coincides verbatim with $\binom{\lambda_i - \mu_j + m}{i - j + m}$ whenever $-m \le \lambda_i - \mu_j < i - j$).
+
+Now let $\lambda = (\lambda_1 > \lambda_2 > \dots > \lambda_l > 0)$ be a \emph{strict} partition of length $l \ge 1$. Its shifted Young diagram is
+\[
+S(\lambda) = \{(i, j) \in \mathbb{N}^2 : 0 \le i < l,\; i \le j < i + \lambda_i\},
+\]
+in which row $i$ (indexed from $0$) begins on the main diagonal $(i, i)$ and has length $\lambda_i$; throughout the proofs we write $\lambda = (\lambda_0 > \dots > \lambda_{l-1} > 0)$ with $0$-based indices matching the formalization. A \emph{bounded shifted plane partition} in $\mathrm{SPP}^m(\lambda)$ is an array $\pi : \mathbb{N}^2 \to \{0, 1, \ldots, m\}$ vanishing outside $S(\lambda)$ and weakly decreasing along rows and columns inside $S(\lambda)$:
+\begin{align*}
+\pi(i, j_2) &\le \pi(i, j_1) && (i \le j_1 \le j_2 < i + \lambda_i), \\
+\pi(i_2, j) &\le \pi(i_1, j) && (i_1 \le i_2,\; (i_1, j), (i_2, j) \in S(\lambda)).
+\end{align*}
+Viewing $S(\lambda)$ as an unshifted shape with left boundary $\delta_l = (0, 1, \ldots, l - 1)$ and right boundary $\widetilde{\lambda}_i = \lambda_i + i$ does not place it in the scope of Kreweras's formula: the right boundary $\lambda_i + i$ is strictly decreasing for every strict partition $\lambda$, whereas the left boundary $\delta_l$ strictly increases rather than decreases down rows (and reversing row order fixes the monotonicity of one boundary at the expense of the other). Instead, nonintersecting lattice-path enumeration via Stembridge's Pfaffian method~\cite{stembridge1990} (building on Okada~\cite{okada1989} and generalized by Ishikawa and Wakayama~\cite{ishikawa1995}; see Hopkins and Lai~\cite[Theorem~2.2]{hopkins2021} and Hopkins~\cite{hopkins2024}) expresses $\#\mathrm{SPP}^m(\lambda)$ as a Pfaffian of size $2r = 2\lceil l / 2 \rceil$: padding $\lambda$ to length $2r$ by setting $\lambda_{2r-1} = 0$ when $l$ is odd, define the $2r \times (m + 2r)$ integer matrix $H$ and the $(m + 2r) \times (m + 2r)$ alternating sign matrix $J$ by
+\[
+H_{i, k} = \binom{\lambda_i - 1 + m + i - k}{m + i - k}, \qquad
+J_{k_1, k_2} = \begin{cases}
+1, & k_1 < k_2, \\
+-1, & k_2 < k_1, \\
+0, & k_1 = k_2,
+\end{cases}
+\]
+for $0 \le i < 2r$ and $0 \le k, k_1, k_2 < m + 2r$. Then
+\[
+\#\mathrm{SPP}^m(\lambda) = \mathrm{Pf}(H J H^{\mathsf{T}}).
+\]
+Unlike the entries of the MacMahon and Kreweras determinants, each entry $(H J H^{\mathsf{T}})_{i, j}$ is a bilinear sum of products of two binomial coefficients in $\lambda_i$ and $\lambda_j$ of length growing linearly with $m$. For two-row strict shapes $\lambda = (a, b)$ with $a > b \ge 1$, the $2 \times 2$ Pfaffian evaluates to its $(0, 1)$-entry and simplifies (Proposition~\ref{prop:two-row}) to
+\[
+\#\mathrm{SPP}^m(a, b) = \sum_{s=0}^{m} \binom{a + s}{s}\binom{b + s}{s}
+  - \sum_{s=0}^{m-1} \binom{a + s}{s}\binom{b + s + 2}{s + 2}.
+\]
+Table~\ref{tab:counts} lists representative values of $\#\mathrm{SPP}^m(a, b)$ for $1 \le m \le 4$.
+
+\begin{table}[ht]
+\centering
+\caption{Exact counts $\#\mathrm{SPP}^m(a, b)$ of bounded two-row shifted plane partitions with entries in $\{0, \ldots, m\}$.}\label{tab:counts}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{r|rrrrrr}
+\hline
+$m$ & $(2, 1)$ & $(3, 1)$ & $(3, 2)$ & $(4, 2)$ & $(5, 3)$ & $(6, 4)$ \\
+\hline
+$1$ & $4$ & $6$ & $7$ & $10$ & $15$ & $21$ \\
+$2$ & $10$ & $20$ & $27$ & $50$ & $105$ & $196$ \\
+$3$ & $20$ & $50$ & $77$ & $175$ & $490$ & $1176$ \\
+$4$ & $35$ & $105$ & $182$ & $490$ & $1764$ & $5292$ \\
+\hline
+\end{tabular}
+\end{table}
+
+In MathOverflow question 350445~\cite{hopkins2020} (\emph{``Determinantal formula for plane partitions of shifted shape''}, January 14, 2020), Sam Hopkins asked whether there exists a determinantal formula for $\#\mathrm{SPP}^m(\lambda)$---specifically an $l \times l$ determinant of single binomial coefficients analogous to MacMahon's formula (or, mirroring Kreweras's formula, involving pairwise linear combinations of the parts $\lambda_i$), noting that neither viewing $S(\lambda)$ as a skew shape nor dualizing into $m \times m$ form eliminates the shifted-boundary obstruction---and further observed in Remark~4 of~\cite{hopkins2020} that the Stembridge--Hopkins--Lai Pfaffian~\cite[Theorem~2.2]{hopkins2021} expresses $\#\mathrm{SPP}^m(\lambda)$ as a Pfaffian whose entries are sums of differences of products of binomials rather than single binomial expressions.
+
+\subsection{Summary of main results}\label{subsec:results}
+
+We resolve MathOverflow question 350445~\cite{hopkins2020} in the negative and determine the exact boundary between existence and impossibility across five natural formulations: row-separated determinants of arbitrary functions (MacMahon type), complex and real ridge-function or fixed-lower-index single-binomial determinants (Kreweras type), variable-lower-index $\mathbb{Z}$-affine single-binomial determinants (arbitrary dimension-preserving binomial determinants), fixed-entry bordered binomial determinants of growing dimension, and pairwise ridge-function Pfaffians (Remark~4 of~\cite{hopkins2020}).
+
+Throughout, for a field $K$ of characteristic $0$, $x \in K$, and $k \in \mathbb{N}$, we write
+\[
+\binom{x}{k} = \frac{1}{k!} \prod_{r=0}^{k-1} (x - r) \in K.
+\]
+
+Our first theorem settles arbitrary row-separated determinants for all lengths $l \ge 1$ and heights $m \ge 0$, without any polynomiality, binomiality, or integrality assumption on the matrix entries.
+
+\begin{theorem}[Exact classification of row-separated determinants]\label{thm:row-sep}
+Let $l \ge 1$ and $m \ge 0$ be integers.
+\begin{enumerate}
+\item There exist functions $M_{i, j} : \mathbb{N} \to \mathbb{C}$ ($0 \le i, j < l$) such that
+\[
+\#\mathrm{SPP}^m(\lambda) = \det_{0 \le i, j < l}\bigl[M_{i, j}(\lambda_i)\bigr]
+\]
+for every strict partition $\lambda = (\lambda_0 > \dots > \lambda_{l-1} > 0)$ if and only if $l = 1$ or $m \le 1$.
+\item When $m = 1$, for every $l \ge 1$ and every strict partition $\lambda$ of length $l$, one has the uniform lower-Hessenberg integer formula
+\[
+\#\mathrm{SPP}^1(\lambda) = \det_{0 \le i, j < l}\left[
+  \binom{\lambda_i + i - j + 1}{i - j + 1}
+  - \binom{\lambda_i + i - j - 1}{i - j - 1}\right].
+\]
+\item For every $t \ge 0$, every $m \ge 0$, and every fixed strict tail $\tau = (\tau_0 > \dots > \tau_{t-1} > 0)$, the two-variable function $(a, b) \mapsto \#\mathrm{SPP}^m(a, b, \tau)$ on the cone $\{(a, b) \in \mathbb{N}^2 : a > b > \max(\tau, 0)\}$ has exact separation rank $m + 1$ over $\mathbb{C}$: it is a sum of $m + 1$ products $\sum_{r=0}^{m} f_r(a) g_r(b)$, and of no fewer.
+\end{enumerate}
+\end{theorem}
+
+Part~(2) exhibits a nontrivial uniform positive regime: at $m = 1$ (where each cell carries $0$ or $1$, so $\mathrm{SPP}^1(\lambda)$ enumerates shifted Young diagrams contained in $S(\lambda)$), row-separated $l \times l$ determinants hold for all $l \ge 1$ using differences of two binomials. Even within $l = 2$ and $m = 1$, passing from two-binomial differences to single binomials already separates row-separated from coupled entries.
+
+\begin{proposition}[Height-one two-row single-binomial dichotomy]\label{prop:m1-dichotomy}
+For all integers $a > b \ge 1$,
+\[
+\#\mathrm{SPP}^1(a, b)
+  = \det \begin{pmatrix}
+      \binom{2a - b + 2}{2} & \binom{a - b + 1}{1} \\[4pt]
+      \binom{2a - b}{1} & \binom{0}{0}
+    \end{pmatrix}
+  = \det \begin{pmatrix}
+      \binom{b}{2} & \binom{b + 1}{1} \\[4pt]
+      \binom{b - a - 1}{1} & \binom{0}{0}
+    \end{pmatrix},
+\]
+where every entry of the first matrix is an unweighted nonnegative classical binomial coefficient $\binom{n}{k}$ with $n \ge k \ge 0$. By contrast, an unweighted unit-slope row-separated formula $\#\mathrm{SPP}^m(a, b) = \det_{0 \le i, j < 2}\bigl[\binom{\lambda_i + \gamma_{i, j}}{k_{i, j}}\bigr]$ with $\gamma_{i, j} \in \mathbb{R}$ and $k_{i, j} \in \mathbb{N}$ ($\lambda = (a, b)$) exists if and only if $m = 0$.
+\end{proposition}
+
+Because Proposition~\ref{prop:m1-dichotomy} couples $a$ and $b$ linearly inside the upper indices (as Kreweras's formula does), separation rank alone does not rule out $l \times l$ formulas for $m \ge 2$. In fact, at $l = 2$ and $m = 2$, a complex-weighted $2 \times 2$ single-binomial determinant exists, whereas over real directions it does not. Thus no degree, dimension-counting, or generic determinantal-complexity bound can refute single-binomial determinants at $l = m = 2$: the obstruction for $l = m = 2$ over $\mathbb{Q}$ and $\mathbb{R}$ is Galois-theoretic and real-algebraic, while for $m \ge 3$ a geometric obstruction over $\mathbb{C}$ takes over.
+
+\begin{theorem}[Exact complex and real $2 \times 2$ ridge and single-binomial classifications]\label{thm:ridge}
+Let $m \ge 0$ be an integer.
+\begin{enumerate}
+\item \emph{(Complex threshold $m \le 2$.)} The following three conditions are equivalent:
+  \begin{enumerate}
+  \item There exist $f_{i, j} \in \mathbb{C}[T]$ and $\alpha_{i, j}, \beta_{i, j} \in \mathbb{C}$ such that $\#\mathrm{SPP}^m(a, b) = \det_{0 \le i, j < 2}\bigl[f_{i, j}(\alpha_{i, j} a + \beta_{i, j} b)\bigr]$ for all $a > b \ge 1$.
+  \item There exist $c_{i, j}, \alpha_{i, j}, \beta_{i, j}, \gamma_{i, j} \in \mathbb{C}$ and $k_{i, j} \in \mathbb{N}$ such that
+  \[
+  \#\mathrm{SPP}^m(a, b) = \det_{0 \le i, j < 2}\left[
+    c_{i, j}\binom{\alpha_{i, j} a + \beta_{i, j} b + \gamma_{i, j}}{k_{i, j}}\right]
+  \]
+  for all $a > b \ge 1$.
+  \item $m \le 2$.
+  \end{enumerate}
+\item \emph{(Complex uniqueness and governing cubic at $m = 2$.)} The cubic polynomial
+\[
+\Phi(X) = 4X^3 - 117X^2 + 783X - 1458 \in \mathbb{Q}[X]
+\]
+is irreducible over $\mathbb{Q}$, satisfies $\Phi(p) \le -243$ for every real $p \le 9/4$, and has three distinct real roots $p_1 \in (33/10, 34/10)$, $p_2 \in (5, 6)$, and $p_3 \in (20, 21)$. Every complex $2 \times 2$ polynomial ridge-function representation of $\#\mathrm{SPP}^2(a, b)$ possesses normalized nonvertical direction slopes $r_1, r_2 \in \mathbb{C}$ satisfying
+\[
+r_1 + r_2 = -3 \qquad \text{and} \qquad \Phi(r_1 r_2) = 0,
+\]
+so $\{r_1, r_2\} = \bigl\{(-3 \pm \sqrt{9 - 4p})/2\bigr\}$ for one of the three roots $p \in \{p_1, p_2, p_3\}$, lying in the degree-$6$ imaginary quadratic extension $\mathbb{Q}(p, \sqrt{9 - 4p})$ over the totally real cubic field $\mathbb{Q}(p)$ with $9 - 4p < 0$; moreover $r_1, r_2 \in \mathbb{R}$ whenever all $\alpha_{i, j}, \beta_{i, j} \in \mathbb{R}$. Conversely, $p = p_1$ yields an explicit single-binomial realization with $k_{i, j} = 2$ for all $i, j$.
+\item \emph{(Real-direction threshold $m \le 1$.)} Allowing arbitrary complex polynomials $f_{i, j} \in \mathbb{C}[T]$ (or arbitrary complex weights $c_{i, j}$ and shifts $\gamma_{i, j}$) while restricting the slopes $\alpha_{i, j}, \beta_{i, j}$ to $\mathbb{R}$, a $2 \times 2$ ridge-function or single-binomial representation of $\#\mathrm{SPP}^m(a, b)$ exists if and only if $m \le 1$.
+\end{enumerate}
+\end{theorem}
+
+In a general single binomial coefficient $\binom{U_{i, j}(\lambda)}{V_{i, j}(\lambda)}$, the lower index $V_{i, j}(\lambda)$ may also vary linearly with the parts $\lambda_r$: the symmetry $\binom{n}{n - k} = \binom{n}{k}$ yields polynomials along diagonal rays, while terms such as $\binom{2n}{n}$ grow exponentially and could in principle cancel between the two products of a $2 \times 2$ determinant. Our next theorem excludes variable lower indices as well and resolves MathOverflow question 350445 in general.
+
+\begin{theorem}[Variable-lower-index $\mathbb{Z}$-affine classification and disproof]\label{thm:affine}
+Let $m \ge 0$ be an integer. There exist complex weights $c_{i, j} \in \mathbb{C}$ and integers $u_{i, j}, \widetilde{u}_{i, j}, u^{(0)}_{i, j}, v_{i, j}, \widetilde{v}_{i, j}, v^{(0)}_{i, j} \in \mathbb{Z}$ ($0 \le i, j < 2$) such that
+\[
+\#\mathrm{SPP}^m(a, b) = \det_{0 \le i, j < 2}\left[
+  c_{i, j}\binom{u_{i, j} a + \widetilde{u}_{i, j} b + u^{(0)}_{i, j}}
+  {v_{i, j} a + \widetilde{v}_{i, j} b + v^{(0)}_{i, j}}\right]
+\]
+for all integers $a > b \ge 1$ if and only if $m \le 1$. Consequently, there is no family of $l \times l$ formulas
+\[
+\#\mathrm{SPP}^m(\lambda) = \det_{0 \le i, j < l}\left[
+  c_{i, j}\binom{\sum_{r=0}^{l-1} u_{i, j, r}\lambda_r + u^{(0)}_{i, j}}
+  {\sum_{r=0}^{l-1} v_{i, j, r}\lambda_r + v^{(0)}_{i, j}}\right]
+\]
+with $c_{i, j} \in \mathbb{Q}$ (or even $c_{i, j} \in \mathbb{C}$) and integer-affine indices valid for all $l \ge 1$ and $m \ge 1$; failure occurs already at $l = 2$ for every $m \ge 2$, and in particular at $l = m = 2$ (simultaneously excluding $m \times m$ single-binomial determinants and $2 \times 2$ single-binomial Pfaffians).
+\end{theorem}
+
+Finally, we address the two companion regimes arising when the matrix size is permitted to grow with $m$, and when one replaces the bilinear entries of the $2\lceil l/2 \rceil \times 2\lceil l/2 \rceil$ Stembridge--Hopkins--Lai Pfaffian by pairwise single-binomial or polynomial ridge functions for general $l \ge 2$ (Remark~4 of~\cite{hopkins2020}).
+
+\begin{theorem}[Bordered binomial determinants and ridge-Pfaffian obstruction]\label{thm:bordered-pfaff}
+\leavevmode
+\begin{enumerate}
+\item \emph{(Bordered $(m + 3) \times (m + 3)$ pure binomial determinant.)} For every $m \ge 0$ and all integers $a > b \ge 1$, $\#\mathrm{SPP}^m(a, b)$ equals the determinant of an explicit $(m + 3) \times (m + 3)$ matrix whose every entry is an unweighted classical binomial coefficient $\binom{N_{i, j}(a, b)}{K_{i, j}}$ with $N_{i, j}, K_{i, j} \in \mathbb{N}$, each depending on at most one of $a$ or $b$. Conversely, any $(K + 1) \times (K + 1)$ single-row/single-column bordered formula
+\[
+\#\mathrm{SPP}^m(a, b) = \det \begin{pmatrix} 0 & u(a)^{\mathsf{T}} \\ v(b) & C \end{pmatrix}
+\]
+with arbitrary functions $u, v : \{0, \ldots, K - 1\} \to \mathbb{N} \to \mathbb{C}$ and constant matrix $C \in \mathbb{C}^{K \times K}$ satisfies $K \ge m + 1$, so the matrix has size at least $m + 2$.
+\item \emph{(Universal pairwise ridge-function Pfaffian obstruction.)} For every $l \ge 2$ and every $m \ge 0$ satisfying $6\lceil l / 2 \rceil \le m + 5$ (thus $m \ge 1$ for $l = 2$, $m \ge 7$ for $l \in \{3, 4\}$, $m \ge 13$ for $l \in \{5, 6\}$, and in general $m \ge 6\lceil l / 2 \rceil - 5$), there do not exist polynomials $f_{i, j} \in \mathbb{C}[T]$ and constants $\alpha_{i, j}, \beta_{i, j} \in \mathbb{C}$ ($0 \le i < j < 2r$, $r = \lceil l / 2 \rceil$) such that $\#\mathrm{SPP}^m(\lambda) = \mathrm{Pf}(A(\lambda))$ for all strict partitions $\lambda$ of length $l$, where $A(\lambda)$ is the $2r \times 2r$ alternating matrix with upper-triangular entries $A_{i, j}(\lambda) = f_{i, j}(\alpha_{i, j}\lambda_i + \beta_{i, j}\lambda_j)$ (and $\lambda_{2r-1} = 0$ when $l$ is odd).
+\end{enumerate}
+\end{theorem}
+
+Table~\ref{tab:thresholds} summarizes the classification thresholds across all regimes.
+
+\begin{table}[ht]
+\centering
+\caption{Exact existence and impossibility thresholds for $\#\mathrm{SPP}^m(\lambda)$.}\label{tab:thresholds}
+\small
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{llll}
+\hline
+Determinantal or Pfaffian class & Ground data & Scope & Existence range \\
+\hline
+Row-sep.\ $l \times l$: $\det[M_{i,j}(\lambda_i)]$ & $M_{i,j} : \mathbb{N} \to \mathbb{C}$ & $l \ge 1,\; m \ge 0$ & $l = 1$ or $m \le 1$ \\
+Unit-slope $2 \times 2$: $\det[\binom{\lambda_i + \gamma_{i,j}}{k_{i,j}}]$ & $\gamma_{i,j} \in \mathbb{R},\; k_{i,j} \in \mathbb{N}$ & $l = 2,\; m \ge 0$ & $m = 0$ \\
+Complex ridge or binom.\ $2 \times 2$ & $f_{i,j} \in \mathbb{C}[T],\; \alpha_{i,j}, \beta_{i,j} \in \mathbb{C}$ & $l = 2,\; m \ge 0$ & $m \le 2$ \\
+Real-slope ridge or binom.\ $2 \times 2$ & $f_{i,j} \in \mathbb{C}[T],\; \alpha_{i,j}, \beta_{i,j} \in \mathbb{R}$ & $l = 2,\; m \ge 0$ & $m \le 1$ \\
+$\mathbb{Z}$-affine $2 \times 2$: $\det[c_{i,j}\binom{U_{i,j}}{V_{i,j}}]$ & $c_{i,j} \in \mathbb{C}$, $U_{i,j}, V_{i,j}$ $\mathbb{Z}$-affine & $l = 2,\; m \ge 0$ & $m \le 1$ \\
+Bordered $\det[\binom{N_{i,j}}{K_{i,j}}]$, size $m + 3$ & $N_{i,j}, K_{i,j} \in \mathbb{N}$ & $l = 2,\; m \ge 0$ & all $m$ (size $\ge m + 2$) \\
+Pairwise ridge $2r \times 2r$ Pfaffian & $f_{i,j} \in \mathbb{C}[T],\; \alpha_{i,j}, \beta_{i,j} \in \mathbb{C}$ & $l \ge 2,\; r = \lceil l/2 \rceil$ & none for $m \ge 6r - 5$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Lattice Paths, the Stembridge--Hopkins--Lai Pfaffian, and Separation Rank}\label{sec:paths}
+
+\subsection{Nonintersecting lattice paths and Pfaffian minor summation}\label{subsec:pfaffian}
+
+Consider finite lattice paths in $\mathbb{Z}^2$ taking unit east steps $(1, 0)$ and unit north steps $(0, 1)$. The number of paths from $(x_1, y_1)$ to $(x_2, y_2)$ equals $\binom{(x_2 - x_1) + (y_2 - y_1)}{y_2 - y_1}$ when $x_1 \le x_2$ and $y_1 \le y_2$, and $0$ otherwise. Given sources $u_0, \ldots, u_{l-1}$ and sinks $v_0, \ldots, v_{l-1}$ that are \emph{compatible} in the sense that for all $i_1 < i_2$ and $j_1 < j_2$ every path from $u_{i_1}$ to $v_{j_2}$ meets every path from $u_{i_2}$ to $v_{j_1}$, the Lindstrom--Gessel--Viennot lemma~\cite{gessel1985,lindstrom1973} (proved via the first-intersection sign-reversing tail-swap involution on pairs $(\sigma, P)$) identifies the number of pairwise vertex-disjoint path tuples $(P_0, \ldots, P_{l-1})$ with $\det_{0 \le i, j < l}[w(u_i, v_j)]$, where $w(u, v)$ is the path count from $u$ to $v$.
+
+Encoding row $i$ of $\pi \in \mathrm{PP}^m(\lambda / \mu)$ as the unique lattice path from $(\mu_i - i, 0)$ to $(\lambda_i - i, m)$ whose height above column $j - i$ equals $m - \pi(i, j)$ converts weak column decrease $\pi(i + 1, j) \le \pi(i, j)$ into strict horizontal separation of consecutive paths, giving a bijection with nonintersecting $l$-tuples and yielding Kreweras's formula~\cite{kreweras1965} and (for $\mu = 0$) MacMahon's formula~\cite{macmahon1916}.
+
+For a bounded shifted plane partition $\pi \in \mathrm{SPP}^m(\lambda)$ on a strict partition $\lambda = (\lambda_0 > \dots > \lambda_{l-1} > 0)$, the diagonal origin $(i, i)$ fixes the start of row $i$ while leaving its initial height $\pi(i, i) \in \{0, \ldots, m\}$ free. Set $r = \lceil l / 2 \rceil$, pad $\lambda$ by $\lambda_{2r-1} = 0$ if $l$ is odd, and let $N = m + 2r$. For $0 \le i < l$ (so $\lambda_i \ge 1$), encoding the nonincreasing row sequence $\pi(i, i) \ge \pi(i, i + 1) \ge \dots \ge \pi(i, i + \lambda_i - 1)$ in $\{0, \ldots, m\}$ associates to row $i$ a lattice path from the $i$-th source $u_i = (-i, 0)$ to one of the $N$ ordered sinks $v_k$ ($0 \le k < N$) indexed by $k = m + i - \pi(i, i)$, such that the path count from $u_i$ to $v_k$ is
+\[
+H_{i, k} = \binom{\lambda_i - 1 + m + i - k}{m + i - k}.
+\]
+Concretely, setting $u_i = (-\lambda_i, -i)$ and $v_k = (-1, m - k)$ gives $(v_k - u_i) = (\lambda_i - 1, m + i - k)$ with total displacement $\lambda_i - 1 + m + i - k$ and vertical displacement $m + i - k$. When $l$ is odd and $i = 2r - 1$, $\lambda_{2r-1} = 0$ yields $H_{2r-1, k} = \binom{N - 1 - k}{N - 1 - k} = \delta_{k, N - 1}$, representing a trivial single-vertex path pinned to the final sink $k = N - 1$ and disjoint from all paths with $i < l$ (since for $i \le 2r - 2$ one has $k = m + i - \pi(i, i) \le m + 2r - 2 < N - 1$). Column monotonicity $\pi(i + 1, j) \le \pi(i, j)$ on $S(\lambda)$ translates into pairwise vertex-disjointness of the $2r$ paths and forces their sink indices to satisfy $0 \le k_0 < k_1 < \dots < k_{2r-1} < N$. By the Lindstrom--Gessel--Viennot lemma for each strictly increasing sink tuple $I = (k_0 < \dots < k_{2r-1})$,
+\[
+\#\mathrm{SPP}^m(\lambda) = \sum_{0 \le k_0 < \dots < k_{2r-1} < N}
+  \det_{0 \le i, j < 2r}\bigl[H_{i, k_j}\bigr].
+\]
+
+We define the Pfaffian $\mathrm{Pf}(A)$ of an alternating $2n \times 2n$ matrix $A$ over any commutative ring $R$ recursively by $\mathrm{Pf}(A) = 1$ for $n = 0$ and
+\[
+\mathrm{Pf}(A) = \sum_{j=1}^{2n-1} (-1)^{j-1} A_{0, j}\,\mathrm{Pf}\bigl(A_{\widehat{0, j}}\bigr)
+\]
+for $n \ge 1$, where $A_{\widehat{p, q}}$ deletes rows and columns $p, q$. Proving signed invariance under arbitrary congruence $\mathrm{Pf}(P A P^{\mathsf{T}}) = \det(P)\,\mathrm{Pf}(A)$, expansion along any row $p$, and $\mathrm{Pf}(J_{2r}) = 1$ for the upper-unit alternating sign matrix $J$, we obtain the Ishikawa--Wakayama minor summation formula~\cite{ishikawa1995} (compare Okada~\cite{okada1989} and Stembridge~\cite{stembridge1990}).
+
+\begin{lemma}[Pfaffian minor summation~\cite{ishikawa1995,okada1989,stembridge1990}]\label{lem:minor-sum}
+For any commutative ring $R$, any matrix $H \in R^{2r \times N}$, and any alternating matrix $B \in R^{N \times N}$,
+\[
+\mathrm{Pf}(H B H^{\mathsf{T}}) = \sum_{0 \le k_0 < \dots < k_{2r-1} < N}
+  \det(H_{[2r], I})\,\mathrm{Pf}(B_{I, I}),
+\]
+where $I = (k_0, \ldots, k_{2r-1})$. Setting $B = J$ gives $\mathrm{Pf}(J_{I, I}) = 1$ for every $I$, whence $\#\mathrm{SPP}^m(\lambda) = \mathrm{Pf}(H J H^{\mathsf{T}})$.
+\end{lemma}
+
+We also need the following Schur-complement sub-Pfaffian identity, the Pfaffian analogue of Jacobi's complementary minor theorem.
+
+\begin{lemma}[Schur-complement sub-Pfaffian law]\label{lem:schur-pfaff}
+Over a field $K$, let $A \in K^{2s \times 2s}$ and $C \in K^{2q \times 2q}$ be alternating matrices with $\mathrm{Pf}(A) \ne 0$, and let $W \in K^{2q \times 2s}$. Define the alternating $2q \times 2q$ kernel $\mathcal{K}$ by
+\[
+\mathcal{K}_{u, v} = \mathrm{Pf}\begin{pmatrix}
+  0 & C_{u, v} & W_{u, \bullet} \\
+  -C_{u, v} & 0 & W_{v, \bullet} \\
+  -W_{u, \bullet}^{\mathsf{T}} & -W_{v, \bullet}^{\mathsf{T}} & A
+\end{pmatrix} \qquad (0 \le u, v < 2q).
+\]
+Then
+\[
+\mathrm{Pf}(\mathcal{K}) = \mathrm{Pf}(A)^{q - 1}\,\mathrm{Pf}\begin{pmatrix}
+  C & W \\
+  -W^{\mathsf{T}} & A
+\end{pmatrix}.
+\]
+\end{lemma}
+
+\begin{proof}
+Since $\mathrm{Pf}(A)^2 = \det(A)$, we have $\det(A) \ne 0$, so $A$ is invertible and $S = C + W A^{-1} W^{\mathsf{T}}$ is alternating. Block congruence by $\left(\begin{smallmatrix} I_{2q} & -W A^{-1} \\ 0 & I_{2s} \end{smallmatrix}\right)$ has determinant $1$ and converts $\left(\begin{smallmatrix} C & W \\ -W^{\mathsf{T}} & A \end{smallmatrix}\right)$ into $\mathrm{diag}(S, A)$, whose Pfaffian is $\mathrm{Pf}(S)\,\mathrm{Pf}(A)$. Applying the same identity to each $2 \times 2$ subblock indexed by $(u, v)$ yields $\mathcal{K}_{u, v} = \mathrm{Pf}(A)\,S_{u, v}$. By degree-$q$ homogeneity of the Pfaffian on $2q \times 2q$ matrices, $\mathrm{Pf}(\mathcal{K}) = \mathrm{Pf}(A)^q\,\mathrm{Pf}(S) = \mathrm{Pf}(A)^{q-1}\,\mathrm{Pf}\left(\begin{smallmatrix} C & W \\ -W^{\mathsf{T}} & A \end{smallmatrix}\right)$.
+\end{proof}
+
+Specializing Lemma~\ref{lem:minor-sum} to $l = 2$ ($r = 1$) gives a closed sum for $\#\mathrm{SPP}^m(a, b)$.
+
+\begin{proposition}[Two-row summation formula]\label{prop:two-row}
+For every $m \ge 0$ and all integers $a > b \ge 1$,
+\[
+\#\mathrm{SPP}^m(a, b) = \sum_{s=0}^{m} \binom{a + s}{s}\binom{b + s}{s}
+  - \sum_{s=0}^{m-1} \binom{a + s}{s}\binom{b + s + 2}{s + 2}.
+\]
+\end{proposition}
+
+\begin{proof}
+For $r = 1$ and $N = m + 2$, Lemma~\ref{lem:minor-sum} gives $\#\mathrm{SPP}^m(a, b) = \sum_{0 \le k_0 < k_1 \le m + 1} (H_{0, k_0} H_{1, k_1} - H_{0, k_1} H_{1, k_0})$ with $H_{0, k} = \binom{a - 1 + m - k}{m - k}$ and $H_{1, k} = \binom{b + m - k}{m + 1 - k}$. Applying the hockey-stick identity $\sum_{d=0}^{u} \binom{b - 1 + d}{d} = \binom{b + u}{u}$ to the inner sums over $k_1 > k_0$ and over $k_1 < k_0$, setting $s = m - k$, and cancelling telescoping diagonal terms yields the stated difference of two sums.
+\end{proof}
+
+\subsection{The universal separation kernel and exact rank \texorpdfstring{$m + 1$}{m + 1}}\label{subsec:seprank}
+
+Fix $t \ge 0$, $m \ge 0$, and a strict tail $\tau = (\tau_0 > \dots > \tau_{t-1} > 0)$. Let $s = \lceil t / 2 \rceil$, so $\lceil (t + 2) / 2 \rceil = s + 1$ and $N = m + 2(s + 1) = (m + 2) + 2s$. For $\lambda = (a, b, \tau_0, \ldots, \tau_{t-1})$, rows $2, \ldots, 2s + 1$ of the Hopkins--Lai matrix $H$ have $(2 + i, k)$-entry
+\[
+\binom{\tau_i - 1 + m + (i + 2) - k}{m + (i + 2) - k}
+  = \binom{\tau_i - 1 + (m + 2) + i - k}{(m + 2) + i - k},
+\]
+which coincides identically with the Hopkins--Lai path matrix $H^{(\tau, m+2)} \in \mathbb{Z}^{2s \times N}$ of the tail $\tau$ at height $m + 2$, independent of $a$ and $b$. Meanwhile row $0$ is supported on $0 \le k \le m$ with $H_{0, k}(a) = \binom{a - 1 + m - k}{m - k}$, and row $1$ is supported on $0 \le q \le m + 1$ with $H_{1, q}(b) = \binom{b - 1 + m + 1 - q}{m + 1 - q}$.
+
+Set $A = H^{(\tau, m+2)} J H^{(\tau, m+2)\mathsf{T}} \in \mathbb{Q}^{2s \times 2s}$, so $\mathrm{Pf}(A) = \#\mathrm{SPP}^{m+2}(\tau) \ge 1$ (as the all-zero filling always lies in $\mathrm{SPP}^h(\tau)$). Define the alternating $(m + 2) \times (m + 2)$ \emph{universal separation kernel} $\mathcal{K}^{(m, \tau)} \in \mathbb{Q}^{(m+2) \times (m+2)}$ by applying Lemma~\ref{lem:schur-pfaff} to the leading $(m + 2) \times (m + 2)$ block of $J$ and $W_{k, i} = (J H^{(\tau, m+2)\mathsf{T}})_{k, i}$. Bilinear expansion of $\mathrm{Pf}(H J H^{\mathsf{T}})$ along its first two rows yields, for all $a > b > \max(\tau, 0)$,
+\[
+\#\mathrm{SPP}^m(a, b, \tau) = \sum_{k=0}^{m} \sum_{q=0}^{m+1}
+  \mathcal{K}^{(m, \tau)}_{k, q}\,\binom{a - 1 + m - k}{m - k}
+  \binom{b - 1 + m + 1 - q}{m + 1 - q}.
+\]
+
+\begin{proposition}[Closed-form leading sub-Pfaffians of $\mathcal{K}^{(m, \tau)}$]\label{prop:leading-pfaff}
+For every integer $q \ge 1$ with $2q \le m + 2$, the leading $2q \times 2q$ principal submatrix $\mathcal{K}^{(m, \tau)}_{[2q], [2q]}$ satisfies
+\[
+\mathrm{Pf}\bigl(\mathcal{K}^{(m, \tau)}_{[2q], [2q]}\bigr)
+  = \bigl(\#\mathrm{SPP}^{m+2}(\tau)\bigr)^{q - 1}
+    \cdot \#\mathrm{SPP}^{m + 2 - 2q}(\tau) \ge 1.
+\]
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:schur-pfaff} with $\mathrm{Pf}(A) = \#\mathrm{SPP}^{m+2}(\tau) \ge 1$, it suffices to evaluate the $2(q + s) \times 2(q + s)$ block Pfaffian $P_q = \mathrm{Pf}\left(\begin{smallmatrix} J_{[2q], [2q]} & W_{[2q], \bullet} \\ -W_{[2q], \bullet}^{\mathsf{T}} & A \end{smallmatrix}\right)$. Recognizing $\left(\begin{smallmatrix} J_{[2q], [2q]} & W_{[2q], \bullet} \\ -W_{[2q], \bullet}^{\mathsf{T}} & A \end{smallmatrix}\right) = \widetilde{H} J \widetilde{H}^{\mathsf{T}}$ where $\widetilde{H} = \left(\begin{smallmatrix} I_{2q} & 0 \\ H^{(\tau, m+2)}_{[2s], [2q]} & H^{(\tau, m+2)}_{[2s], [2q, N)} \end{smallmatrix}\right)$, Lemma~\ref{lem:minor-sum} sums $\det(\widetilde{H}_{\bullet, I})$ over $(2q + 2s)$-subsets $I \subset \{0, \ldots, N - 1\}$. The top block $[I_{2q}\;\; 0]$ forces $I$ to contain $\{0, 1, \ldots, 2q - 1\}$, and for $I = \{0, \ldots, 2q - 1\} \cup (2q + I')$ the minor reduces to $\det(H^{(\tau, m+2)}_{[2s], 2q + I'})$. Since $(m + 2) + i - (2q + k') = (m + 2 - 2q) + i - k'$, the shifted submatrix $H^{(\tau, m+2)}_{[2s], [2q, N)}$ coincides with $H^{(\tau, m + 2 - 2q)}$. Re-applying Lemma~\ref{lem:minor-sum} yields $P_q = \mathrm{Pf}\bigl(H^{(\tau, m + 2 - 2q)} J H^{(\tau, m + 2 - 2q)\mathsf{T}}\bigr) = \#\mathrm{SPP}^{m + 2 - 2q}(\tau) \ge 1$.
+\end{proof}
+
+\begin{corollary}[Proof of Theorem~\ref{thm:row-sep}(3)]\label{cor:seprank}
+The top $(m + 1) \times (m + 2)$ block of $\mathcal{K}^{(m, \tau)}$ has full row rank $m + 1$ over $\mathbb{C}$, and $(a, b) \mapsto \#\mathrm{SPP}^m(a, b, \tau)$ has exact separation rank $m + 1$.
+\end{corollary}
+
+\begin{proof}
+Grouping $g_k(b) = \sum_{q=0}^{m+1} \mathcal{K}^{(m, \tau)}_{k, q}\binom{b - 1 + m + 1 - q}{m + 1 - q}$ gives a rank-$(m + 1)$ decomposition. For the lower bound, let $q = \lfloor (m + 2) / 2 \rfloor$. When $m$ is odd, $2q = m + 1 \le m + 2$, and the $(m + 1) \times (m + 1)$ leading submatrix of $\mathcal{K}^{(m, \tau)}$ has nonzero Pfaffian by Proposition~\ref{prop:leading-pfaff}, hence nonzero determinant. When $m$ is even and $m \ge 2$ (for $m = 0$, $\#\mathrm{SPP}^0 = 1 \ne 0$ immediately rules out rank $0$), $2q = m + 2$, and appending $0$ to any left-kernel vector of the top $(m + 1) \times (m + 2)$ block gives a left-kernel vector of $\mathcal{K}^{(m, \tau)}$, which is invertible by Proposition~\ref{prop:leading-pfaff}. Finally, suppose $\#\mathrm{SPP}^m(a, b, \tau) = \sum_{r=0}^{k-1} f_r(a) g_r(b)$ on the strict cone $a > b > B_0$ with $k < m + 1$. Since the polynomials $\phi_d(x) = \binom{x - 1 + d}{d}$ ($0 \le d \le m$) have exact degrees $0, 1, \ldots, m$, sampling $m + 2$ consecutive values of $b > B_0$ and $m + 1$ consecutive values of $a > b_{\max}$ (where the binomial Vandermonde matrices $U_A, U_B$ are invertible) expresses the $(m + 1) \times (m + 2)$ value matrix as $U_A \mathcal{K}^{(m, \tau)}_{[m+1], [m+2]} U_B$, whose rank is $m + 1 > k$, a contradiction.
+\end{proof}
+
+\subsection{The uniform \texorpdfstring{$m = 1$}{m = 1} Hessenberg determinant and proof of Theorem~\ref{thm:row-sep}}\label{subsec:hessenberg}
+
+\begin{proof}[Proof of Theorem~\ref{thm:row-sep}(1)--(2) and Proposition~\ref{prop:m1-dichotomy}]
+We first prove Theorem~\ref{thm:row-sep}(2) for all $l \ge 1$. Set $h_k(x) = \binom{x + k}{k} - \binom{x + k - 2}{k - 2}$ for $k \in \mathbb{Z}$ and $x \in \mathbb{N}$, so $h_k(x) = 0$ for $k < 0$, $h_0(x) = 1$, $h_1(x) = x + 1$, and for all $k \in \mathbb{Z}$ and $x \ge 1$ iterated application of Pascal's identity gives
+\[
+h_k(x) = \binom{x + k - 1}{k} + \binom{x + k - 2}{k - 1}.
+\]
+Let $M(\lambda)$ be the $l \times l$ matrix with $M_{i, j}(\lambda) = h_{i - j + 1}(\lambda_i)$; since $i - j + 1 < 0$ for $j > i + 1$, $M(\lambda)$ is lower Hessenberg with unit superdiagonal $M_{i, i+1}(\lambda) = h_0(\lambda_i) = 1$.
+
+For a strict partition $\lambda = (\lambda_0 > \dots > \lambda_{l-1} > 0)$ of length $l$, let $H^{(1)}(\lambda)$ be the $l \times (l + 1)$ binomial path matrix with $(i, k)$-entry $\binom{\lambda_i + i - k}{i - k + 1}$ for $0 \le i < l$ and $0 \le k \le l$. At $m = 1$ the lattice-path bijection sends $\mathrm{SPP}^1(\lambda)$ to pairwise vertex-disjoint $l$-tuples of paths choosing $l$ sinks from $\{0, 1, \ldots, l\}$, omitting a single sink $k^* \in \{0, \ldots, l\}$. Hence
+\[
+\#\mathrm{SPP}^1(\lambda) = \sum_{k^* = 0}^{l}
+  \det\bigl(H^{(1)}(\lambda)_{[l],\, [l+1] \setminus \{k^*\}}\bigr).
+\]
+Form the $(l + 1) \times (l + 1)$ matrix $B(\lambda)$ by adjoining above $H^{(1)}(\lambda)$ the top row $B_{0, k} = (-1)^k$ ($0 \le k \le l$); Laplace expansion along row $0$ yields $\det B(\lambda) = \#\mathrm{SPP}^1(\lambda)$. Now perform the unimodular column replacement $C_j \leftarrow C_j + C_{j+1}$ for $j = 0, 1, \ldots, l - 1$ (leaving column $l$ unchanged): in row $0$, $(-1)^j + (-1)^{j+1} = 0$ annihilates every entry except the $(0, l)$-entry $(-1)^l$, while in row $i + 1$ ($0 \le i < l$) and column $j \in \{0, \ldots, l - 1\}$ the entry becomes
+\[
+\binom{\lambda_i + i - j}{i - j + 1}
+  + \binom{\lambda_i + i - j - 1}{i - j}
+  = h_{i - j + 1}(\lambda_i) = M_{i, j}(\lambda).
+\]
+Expanding along row $0$ produces $(-1)^l \cdot (-1)^l \det M(\lambda) = \det M(\lambda)$, establishing Theorem~\ref{thm:row-sep}(2).
+
+For Theorem~\ref{thm:row-sep}(1), if $l = 1$ then $\#\mathrm{SPP}^m(\lambda_0) = \binom{\lambda_0 + m}{m}$ is a $1 \times 1$ determinant; if $m = 0$ then $\#\mathrm{SPP}^0(\lambda) = \det(I_l) = 1$; and if $m = 1$ then part~(2) provides a row-separated formula. Conversely, suppose $l \ge 2$, $m \ge 2$, and $\#\mathrm{SPP}^m(\lambda) = \det_{0 \le i, j < l}[M_{i, j}(\lambda_i)]$. Fix any strict tail $\tau$ of length $l - 2$ (for instance $\tau_r = l - 2 - r$). For $\lambda = (a, b, \tau)$, let $R(\tau) \in \mathbb{C}^{(l-2) \times l}$ be the constant submatrix formed by rows $2, \ldots, l - 1$ of $M(\lambda)$. If $\mathrm{rank}\,R(\tau) < l - 2$, then the rows of $R(\tau)$ are linearly dependent, forcing $\det M(a, b, \tau) = 0$ and contradicting $\#\mathrm{SPP}^m(a, b, \tau) \ge 1$. Hence $\mathrm{rank}\,R(\tau) = l - 2$, so $\ker R(\tau) \subset \mathbb{C}^l$ has dimension $2$ and there exists $G \in \mathrm{GL}_l(\mathbb{C})$ whose first two columns span $\ker R(\tau)$ and whose remaining $l - 2$ columns map under $R(\tau)$ to the standard basis of $\mathbb{C}^{l-2}$, giving $R(\tau) G = [0_{(l-2) \times 2}\;\; I_{l-2}]$. Multiplying on the right by $G$ reduces $\det(M(a, b, \tau) G) = (\det G)\,\#\mathrm{SPP}^m(a, b, \tau)$ to $\widetilde{M}_{0, 0}(a)\widetilde{M}_{1, 1}(b) - \widetilde{M}_{0, 1}(a)\widetilde{M}_{1, 0}(b)$, where $\widetilde{M}_{i, j}(x) = (M_{i, \bullet}(x) G)_j$. Dividing by $\det G \ne 0$ shows that $(a, b) \mapsto \#\mathrm{SPP}^m(a, b, \tau)$ has separation rank at most $2$, contradicting $m + 1 \ge 3$ from Theorem~\ref{thm:row-sep}(3).
+
+For Proposition~\ref{prop:m1-dichotomy}, Proposition~\ref{prop:two-row} at $m = 1$ gives
+\[
+\#\mathrm{SPP}^1(a, b) = 1 + (a + 1)(b + 1) - \binom{b + 2}{2}
+  = \frac{2ab + 2a - b^2 - b + 2}{2}.
+\]
+Expanding the two $2 \times 2$ determinants (noting $2a - b \ge a + 1 \ge 3$ for $a > b \ge 1$) verifies both identities directly. For the second assertion, at $m = 0$ choosing $(k_{0,0}, k_{0,1}, k_{1,0}, k_{1,1}) = (1, 1, 0, 0)$ and $(\gamma_{0,0}, \gamma_{0,1}, \gamma_{1,0}, \gamma_{1,1}) = (1, 0, 0, 0)$ yields $(a + 1) \cdot 1 - a \cdot 1 = 1 = \#\mathrm{SPP}^0(a, b)$. For $m \ge 2$, Theorem~\ref{thm:row-sep}(1) rules out all row-separated $2 \times 2$ formulas. For $m = 1$, if $\#\mathrm{SPP}^1(a, b) = f_0(a) g_1(b) - f_1(a) g_0(b)$ with $f_j(x) = \binom{x + \gamma_{0, j}}{k_{0, j}}$ and $g_j(y) = \binom{y + \gamma_{1, j}}{k_{1, j}}$ over $\mathbb{R}$, polynomial interpolation on $a > b \ge 1$ promotes the identity to $\mathbb{R}[x, y]$. Since $\deg_x = 1$, comparing $x$-degrees forces $k_{0, 0}, k_{0, 1} \le 1$, and extracting $[x^1]$ and $[x^0]$ forces in every degree combination an equation $g_j(y) = \frac{1}{2} y^2 + (\sigma + \frac{1}{2}) y + (\sigma - 1)$ for some $\sigma \in \mathbb{R}$, whereas $g_j(y) = \frac{1}{2}(y + \gamma)(y + \gamma - 1)$ implies $\sigma = \gamma - 1$ and $\gamma - 2 = \frac{1}{2}\gamma(\gamma - 1)$, i.e., $(\gamma - \frac{3}{2})^2 + \frac{7}{4} = 0$, impossible in $\mathbb{R}$.
+\end{proof}
+
+\section{Two-Row Ridge Determinants: Projective Mason--Stothers and the \texorpdfstring{$m = 2$}{m = 2} Cubic}\label{sec:ridge}
+
+\subsection{Polynomial interpolation, top homogeneous part, and projective Mason--Stothers}\label{subsec:mason}
+
+Define $P_m \in \mathbb{C}[x, y]$ by
+\[
+P_m(x, y) = \sum_{s=0}^{m} \binom{x + s}{s}\binom{y + s}{s}
+  - \sum_{s=0}^{m-1} \binom{x + s}{s}\binom{y + s + 2}{s + 2}.
+\]
+If a polynomial $F \in \mathbb{C}[x, y]$ vanishes at all integer pairs $(a, b)$ with $b \ge B$ and $a \ge b + A$, then for each fixed $b \ge B$ the univariate polynomial $F(x, b)$ has infinitely many roots, so every coefficient in $\mathbb{C}[y]$ vanishes for all $b \ge B$ and hence $F = 0$. Therefore any $2 \times 2$ polynomial ridge formula $\#\mathrm{SPP}^m(a, b) = \det_{0 \le i, j < 2}\bigl[f_{i, j}(\alpha_{i, j} a + \beta_{i, j} b)\bigr]$ valid for all $a > b \ge 1$ extends to the polynomial identity
+\[
+P_m(x, y) = f_{0, 0}(L_{0, 0}) f_{1, 1}(L_{1, 1})
+  - f_{0, 1}(L_{0, 1}) f_{1, 0}(L_{1, 0}) \in \mathbb{C}[x, y],
+\]
+where $L_{i, j}(x, y) = \alpha_{i, j} x + \beta_{i, j} y$. Let $H_d(F)$ denote the homogeneous component of $F$ of total degree $d$. Then $H_d(P_m) = 0$ for all $d > 2m$, and for every $m \ge 1$ only the $s = m$ term of the first sum and the $s = m - 1$ term of the second sum attain total degree $2m$, giving
+\[
+H_{2m}(P_m)(x, y)
+  = \frac{x^m y^m}{m!\,m!} - \frac{x^{m-1} y^{m+1}}{(m - 1)!\,(m + 1)!}
+  = \frac{1}{m!\,(m + 1)!}\,x^{m-1} y^m\bigl((m + 1)x - m y\bigr).
+\]
+In particular, $H_{2m}(P_m)$ splits into $2m$ linear factors supported on the three pairwise nonproportional lines
+\[
+L_x = x, \qquad L_y = y, \qquad L_z = (m + 1)x - m y
+\]
+with multiplicities $(m - 1, m, 1)$.
+
+\begin{lemma}[Projective Mason--Stothers inequality; compare~\cite{mason1984,stothers1981}]\label{lem:mason}
+Let $d \ge 1$ and let $P, Q, R \in \mathbb{C}[T]$ be polynomials of exact degree $\deg P = \deg Q = \deg R = d$ satisfying $P + Q = R$ and $\gcd(P, Q) = 1$. Writing $n_0(A)$ for the number of distinct complex roots of $A$, one has
+\[
+d + 2 \le n_0(P) + n_0(Q) + n_0(R).
+\]
+\end{lemma}
+
+\begin{proof}
+Consider the Wronskian $W = P' Q - P Q' = P' R - P R' \in \mathbb{C}[T]$. If $W = 0$, then $Q \mid P' Q = P Q'$, whence $Q \mid P'$ by $\gcd(P, Q) = 1$; since $P' \ne 0$ ($\deg P = d \ge 1$), this contradicts $\deg P' = d - 1 < d = \deg Q$. Next, for every $k \ge 2d - 1$, $[T^k] W = 0$: this holds for $k \ge 2d$ from $\deg(P' Q), \deg(P Q') \le 2d - 1$, while at $k = 2d - 1$ the leading coefficients $p_d, q_d$ cancel because $\deg P = \deg Q = d$:
+\[
+[T^{2d-1}] W = d\,p_d q_d - d\,p_d q_d = 0.
+\]
+Thus $\deg W \le 2d - 2$ (saving $1$ over the affine Mason--Stothers bound $\deg W \le 2d - 1$, since $\infty \in \mathbb{P}^1(\mathbb{C})$ is not a root of $P$, $Q$, or $R$). Conversely, for each $A \in \{P, Q, R\}$ and every root $z$ of $A$ of multiplicity $\mu_A(z) \ge 1$, $(T - z)^{\mu_A(z) - 1}$ divides $\gcd(A, A')$ and hence divides $W$. Because $\gcd(P, Q) = 1$ and $P + Q = R$, the root sets of $P$, $Q$, and $R$ are pairwise disjoint, so
+\[
+\sum_{A \in \{P, Q, R\}} \bigl(d - n_0(A)\bigr)
+  = \sum_{A \in \{P, Q, R\}} \sum_{A(z) = 0} \bigl(\mu_A(z) - 1\bigr)
+  \le \deg W \le 2d - 2,
+\]
+which rearranges to $d + 2 \le n_0(P) + n_0(Q) + n_0(R)$.
+\end{proof}
+
+\begin{corollary}[Two-term homogeneous $\gcd$ inequality]\label{cor:hom-gcd}
+Let $m \ge 2$, and suppose a homogeneous identity
+\[
+c_A L_1^{a_1} L_2^{a_2} + c_B M_1^{b_1} M_2^{b_2}
+  = x^{m-1} y^m\bigl((m + 1)x - m y\bigr)
+\]
+holds in $\mathbb{C}[x, y]$ with $c_A, c_B \in \mathbb{C}^{\times}$, nonzero linear forms $L_1, L_2, M_1, M_2$, and $a_1 + a_2 = b_1 + b_2 = 2m$. For $w \in \{x, y, z\}$, let $g_w = \min\bigl(v_w(L_1^{a_1} L_2^{a_2}), v_w(M_1^{b_1} M_2^{b_2})\bigr)$ be the multiplicity of $L_w$ in $\gcd(L_1^{a_1} L_2^{a_2}, M_1^{b_1} M_2^{b_2})$, so $g_x \le m - 1$, $g_y \le m$, and $g_z \le 1$, and set $G = L_x^{g_x} L_y^{g_y} L_z^{g_z}$ and $d = 2m - (g_x + g_y + g_z)$. Write $\widetilde{A} = L_1^{a_1} L_2^{a_2} / G$, $\widetilde{B} = M_1^{b_1} M_2^{b_2} / G$, and $\widetilde{H} = L_x^{m-1} L_y^m L_z / G$, write $n_0(\widetilde{A}), n_0(\widetilde{B}) \in \{0, 1, 2\}$ for the numbers of pairwise nonproportional linear factors dividing $\widetilde{A}$ and $\widetilde{B}$, and for $w \in \{x, y, z\}$ set $\varepsilon_w = 1$ if $L_w \mid \widetilde{H}$ and $\varepsilon_w = 0$ otherwise. Then $d \ge 1$ and
+\[
+2m + 2 \le g_x + g_y + g_z + n_0(\widetilde{A}) + n_0(\widetilde{B})
+  + \varepsilon_x + \varepsilon_y + \varepsilon_z.
+\]
+In particular, $d + 2 \le n_0(\widetilde{A}) + n_0(\widetilde{B}) + (\varepsilon_x + \varepsilon_y + \varepsilon_z) \le 2 + 2 + 3 = 7$, so $d \le 5$.
+\end{corollary}
+
+\begin{proof}
+Any linear form dividing both $L_1^{a_1} L_2^{a_2}$ and $M_1^{b_1} M_2^{b_2}$ divides $L_x^{m-1} L_y^m L_z$ and is therefore proportional to one of $L_x, L_y, L_z$; hence $\gcd(\widetilde{A}, \widetilde{B}) = 1$. Moreover $d \ge 1$, since $d = 0$ would force $(g_x, g_y, g_z) = (m - 1, m, 1)$ with all three entries positive, whereas $L_1^{a_1} L_2^{a_2}$ has at most two pairwise nonproportional linear factors. Choose $t_0 \in \mathbb{C}$ with $L(1, t_0) \ne 0$ for all seven nonzero linear forms $L_x, L_y, L_z, L_1, L_2, M_1, M_2$, and restrict $c_A \widetilde{A} + c_B \widetilde{B} = \widetilde{H}$ to the affine line $(x, y) = (T, t_0 T + 1)$. This preserves exact degree $d$ and pairwise nonproportionality of linear factors, producing coprime polynomials $P_A, P_B \in \mathbb{C}[T]$ and $P_H = P_A + P_B$ of exact degree $d$ with $n_0(P_A) = n_0(\widetilde{A})$, $n_0(P_B) = n_0(\widetilde{B})$, and $n_0(P_H) = \varepsilon_x + \varepsilon_y + \varepsilon_z$. Applying Lemma~\ref{lem:mason} gives $d + 2 \le n_0(\widetilde{A}) + n_0(\widetilde{B}) + \varepsilon_x + \varepsilon_y + \varepsilon_z$, and adding $g_x + g_y + g_z$ yields the claim.
+\end{proof}
+
+\subsection{Elimination of two-line decompositions and higher-degree cancellation}\label{subsec:twoline}
+
+Before applying Corollary~\ref{cor:hom-gcd} at degree $2m$, we rule out the possibilities that the two product terms have top degree $D > 2m$ and cancel in $H_D$, or that one term has degree strictly below $2m$. Both force a two-line decomposition and are excluded uniformly for all $m \ge 2$.
+
+\begin{lemma}[Universal two-line impossibility]\label{lem:twoline}
+For every $m \ge 2$, there do not exist nonzero linear forms $U, V$ on $\mathbb{C}^2$ and univariate polynomials $u_1, v_1, u_2, v_2 \in \mathbb{C}[T]$ such that
+\[
+P_m(x, y) = u_1(U) v_1(V) + u_2(U) v_2(V).
+\]
+\end{lemma}
+
+\begin{proof}
+If $U$ and $V$ are proportional, $P_m$ would be a univariate polynomial in $U$, contradicting Corollary~\ref{cor:seprank} ($\mathrm{rank}_{\mathrm{sep}}(P_m) = m + 1 \ge 3$). Thus $(U, V)$ defines an invertible linear change of coordinates $(x, y) = \Psi(s, t)$, and $G(s, t) = P_m(\Psi(s, t))$ satisfies $G(s, t) = u_1(s) v_1(t) + u_2(s) v_2(t)$. Consequently every $3 \times 3$ coefficient submatrix $\bigl([s^{r_a} t^{c'_b}] G\bigr)_{0 \le a, b < 3}$ has rank at most $2$ and determinant $0$.
+
+Since $H_d(P_m) = 0$ for all $d > 2m$ and $\Psi$ is linear, $[s^i t^j] G = 0$ whenever $i + j > 2m$. Set $c_i = [s^i t^{2m - i}] G$ for $0 \le i \le 2m$ and $S = \{0 \le i \le 2m : c_i \ne 0\}$. We have $|S| \le 2$: if $S$ contained $i_0 < i_1 < i_2$, taking $(r_0, r_1, r_2) = (i_0, i_1, i_2)$ and $(c'_0, c'_1, c'_2) = (2m - i_0, 2m - i_1, 2m - i_2)$ gives $r_a + c'_b = 2m + (i_a - i_b) > 2m$ for all $a > b$, making $\bigl([s^{r_a} t^{c'_b}] G\bigr)_{0 \le a, b < 3}$ upper-triangular with nonzero diagonal $(c_{i_0}, c_{i_1}, c_{i_2})$, contradicting $\det = 0$.
+
+Thus $H_{2m}(P_m)(x, y) = \sum_{i \in S} c_i\,U(x, y)^i V(x, y)^{2m - i}$ with $1 \le |S| \le 2$. If $|S| = 1$, then $x^{m-1} y^m((m + 1)x - m y)$ would be a scalar multiple of $U^p V^{2m - p}$, impossible because $L_x, L_y, L_z$ are pairwise nonproportional for $m \ge 2$. Hence $S = \{p, q\}$ with $0 \le p < q \le 2m$, and
+\begin{align*}
+x^{m-1} y^m\bigl((m + 1)x - m y\bigr)
+  &= m!\,(m + 1)!\,\bigl(c_p U^p V^{2m - p} + c_q U^q V^{2m - q}\bigr) \\
+  &= m!\,(m + 1)!\,U^p V^{2m - q}\bigl(c_p V^{q - p} + c_q U^{q - p}\bigr).
+\end{align*}
+Since $c_p V^{q - p} + c_q U^{q - p}$ is separable and coprime to $U V$, every factor of $L_x^{m-1} L_y^m L_z$ outside $\{U, V\}$ appears with multiplicity $1$, which forces $q - p \in \{1, 2\}$:
+\begin{enumerate}
+\item \emph{Case $q - p = 1$.} Here two of $\{L_x, L_y, L_z\}$ are proportional to $\{U, V\}$ while the third is simple, leaving two possibilities (plus $\{U, V\} \propto \{x, y\}$):
+  \begin{itemize}
+  \item $\{U, V\} \propto \{x, y\}$ (any $m \ge 2$): $P_m$ then has $(x, y)$-separation rank at most $2$, contradicting Corollary~\ref{cor:seprank} ($m + 1 \ge 3$).
+  \item $m = 2$ and $\{U, V\} \propto \{y, x - \frac{2}{3} y\}$: on the centered quartic
+  \[
+  Q_2(x, y) = 12\,P_2\bigl(x - 1,\; y - \tfrac{3}{2}\bigr)
+    = 3x^2 y^2 - 2x y^3 - \tfrac{3}{4} x^2 + \tfrac{25}{2} x y
+      - 6 y^2 - 6 x + \tfrac{27}{2},
+  \]
+  substituting $x = s + \frac{2}{3} t$, $y = t$ yields
+  \[
+  Q_2\bigl(s + \tfrac{2}{3} t,\; t\bigr)
+    = 3 s^2 t^2 + 2 s t^3 - \tfrac{3}{4} s^2 + \tfrac{23}{2} s t
+      + 2 t^2 - 6 s - 4 t + \tfrac{27}{2},
+  \]
+  whose $3 \times 3$ coefficient matrix on $(s^0, s^1, s^2) \times (t^0, t^1, t^2)$ has determinant
+  \[
+  \det \begin{pmatrix}
+    27/2 & -4 & 2 \\
+    -6 & 23/2 & 0 \\
+    -3/4 & 0 & 3
+  \end{pmatrix} = 411 \ne 0.
+  \]
+  \end{itemize}
+  (Note that $m = 3$ cannot occur for $q - p = 1$, because $x^2 y^3(4x - 3y)$ has only one simple factor $4x - 3y$, which would again force $\{U, V\} \propto \{x, y\}$; more generally, even with $U \propto y$ and $V$ unrestricted, dividing by $y^3$ leads to $c_p(1 + b t)^3 + c_q t^e(1 + b t)^{3 - e} = 4 - 3t$ for $e \in \{1, 2, 3\}$ and $b \ne 0$, which has no solution since equating $[t^3]$ and $[t^2]$ forces $c_p b^2 = 0$ in each case.)
+\item \emph{Case $q - p = 2$.} Two distinct simple factors of $L_x^{m-1} L_y^m L_z$ must equal the factors of $c_p V^2 + c_q U^2$, while the remaining factor of multiplicity $2m - 2$ lies in $\{U, V\}$. Since $m \ge 2$, the unique possibility is $m = 2$ with $U \propto y$ and $x(3x - 2y) = 3\bigl((x - \frac{1}{3} y)^2 - \frac{1}{9} y^2\bigr)$, so $\{U, V\} \propto \{y, x - \frac{1}{3} y\}$. Substituting $x = s + \frac{1}{3} t$, $y = t$ into $Q_2(x, y)$ yields
+\[
+Q_2\bigl(s + \tfrac{1}{3} t,\; t\bigr)
+  = 3 s^2 t^2 - \tfrac{1}{3} t^4 - \tfrac{3}{4} s^2 + 12 s t
+    - \tfrac{23}{12} t^2 - 6 s - 2 t + \tfrac{27}{2},
+\]
+whose $3 \times 3$ coefficient matrix on $(s^0, s^1, s^2) \times (t^0, t^1, t^2)$ has determinant
+\[
+\det \begin{pmatrix}
+  27/2 & -2 & -23/12 \\
+  -6 & 12 & 0 \\
+  -3/4 & 0 & 3
+\end{pmatrix} = \frac{1731}{4} \ne 0.
+\]
+\end{enumerate}
+Every case yields a contradiction.
+\end{proof}
+
+\begin{corollary}[Exact degree $2m$ of both terms]\label{cor:exact-deg}
+Let $m \ge 2$, and suppose $P_m = f_1(L_1) g_1(L_2) + f_2(M_1) g_2(M_2)$ for nonzero polynomials $f_i, g_i \in \mathbb{C}[T]$ and nonzero linear forms $L_1, L_2, M_1, M_2$. Then $\deg f_1 + \deg g_1 = \deg f_2 + \deg g_2 = 2m$.
+\end{corollary}
+
+\begin{proof}
+Put $D_i = \deg f_i + \deg g_i$ and $D = \max(D_1, D_2) \ge \deg P_m = 2m$. If $D > 2m$, then $H_D(P_m) = 0$ forces $D_1 = D_2 = D$ and $c_1 L_1^{a_1} L_2^{a_2} = -c_2 M_1^{b_1} M_2^{b_2}$ with $c_1, c_2 \ne 0$. By unique factorization in $\mathbb{C}[x, y]$, every linear form occurring with positive degree in either product lies in the same set of at most two lines, contradicting Lemma~\ref{lem:twoline}. Thus $D = 2m$. If one term, say the second, satisfied $D_2 < 2m$, then $c_1 L_1^{a_1} L_2^{a_2} = H_{2m}(P_m)$ would have at most two pairwise nonproportional linear factors, whereas $H_{2m}(P_m) = \bigl(m!\,(m + 1)!\bigr)^{-1} x^{m-1} y^m((m + 1)x - m y)$ has three for every $m \ge 2$. Hence $D_1 = D_2 = 2m$.
+\end{proof}
+
+\subsection{Impossibility over \texorpdfstring{$\mathbb{C}$}{C} for all \texorpdfstring{$m \ge 3$}{m >= 3}}\label{subsec:mge3}
+
+A single classification of degree-$3$ binary identities handles the boundary case $m = 3$ as well as two cases of the $m = 2$ uniqueness analysis.
+
+\begin{lemma}[Degree-$3$ two-term identity]\label{lem:deg3}
+Suppose $c_1, c_2, b, g_0, g_1, u, v \in \mathbb{C}$ and $e \in \{1, 2, 3\}$ satisfy $u \ne 0$, $v \ne 0$, $b \ne 0$, and
+\[
+c_1(1 + b t)^3 + c_2 t^e(g_0 + g_1 t)^{3 - e} = u + v t
+  \qquad \text{for all } t \in \mathbb{C}.
+\]
+Then $c_1 = u$, and either:
+\begin{enumerate}
+\item $e = 2$, $b = v / (3u)$, $c_2 g_0 = -3 u b^2$, and $c_2 g_1 = -u b^3$; or
+\item $e = 1$, $b = 4v / (3u)$, $c_2 g_0^2 = -3v$, $2 c_2 g_0 g_1 = -3 u b^2$, and $c_2 g_1^2 = -u b^3$ (in particular $g_0 \ne 0$ and $g_1 = \frac{2}{3} b g_0$).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Setting $t = 0$ gives $c_1 = u \ne 0$ since $e \ge 1$, so $u b^2 \ne 0$ and $u b^3 \ne 0$. If $e = 3$, equating $[t^2]$ gives $3 u b^2 = 0$, impossible. If $e = 2$, equating $[t^1], [t^2], [t^3]$ directly gives $3 u b = v$, $3 u b^2 + c_2 g_0 = 0$, and $u b^3 + c_2 g_1 = 0$. If $e = 1$, equating $[t^1], [t^2], [t^3]$ gives $3 u b + c_2 g_0^2 = v$, $3 u b^2 + 2 c_2 g_0 g_1 = 0$, and $u b^3 + c_2 g_1^2 = 0$; the relation $(2 c_2 g_0 g_1)^2 = 4(c_2 g_0^2)(c_2 g_1^2)$ yields $9 u^2 b^4 = -4 u b^3(v - 3 u b)$, and cancelling $u b^3 \ne 0$ gives $3 u b = 4v$, $c_2 g_0^2 = -3v \ne 0$, and $g_1 / g_0 = (2 c_2 g_0 g_1) / (2 c_2 g_0^2) = \frac{2}{3} b$.
+\end{proof}
+
+\begin{theorem}[Complex $2 \times 2$ ridge impossibility for all $m \ge 3$]\label{thm:mge3}
+For every $m \ge 3$, $P_m(x, y)$ admits no representation $f_1(L_1) g_1(L_2) - f_2(M_1) g_2(M_2)$ over $\mathbb{C}$.
+\end{theorem}
+
+\begin{proof}
+Suppose such a representation exists. By Corollary~\ref{cor:exact-deg} (absorbing any zero-degree factor into its partner), both terms have exact total degree $2m$, so rescaling gives $c_A L_1^{a_1} L_2^{a_2} + c_B M_1^{b_1} M_2^{b_2} = x^{m-1} y^m((m + 1)x - m y)$ with $c_A, c_B \ne 0$ and $a_1 + a_2 = b_1 + b_2 = 2m$. Define $(g_x, g_y, g_z)$ and $\widetilde{A}, \widetilde{B}, \widetilde{H}$ as in Corollary~\ref{cor:hom-gcd}. If any two of $g_x, g_y, g_z$ were positive, then both $L_1^{a_1} L_2^{a_2}$ and $M_1^{b_1} M_2^{b_2}$ would be supported on those same two lines (as each term has at most two distinct linear factors), contradicting Lemma~\ref{lem:twoline}. Thus at most one of $g_x, g_y, g_z$ is positive, and Corollary~\ref{cor:hom-gcd} yields
+\[
+2m + 2 \le g_x + g_y + g_z + n_0(\widetilde{A}) + n_0(\widetilde{B})
+  + (\varepsilon_x + \varepsilon_y + \varepsilon_z).
+\]
+We inspect the four possibilities:
+\begin{enumerate}
+\item $g_x = g_y = g_z = 0$: then $n_0(\widetilde{A}) \le 2$, $n_0(\widetilde{B}) \le 2$, and $\varepsilon_x + \varepsilon_y + \varepsilon_z = 3$, giving $2m + 2 \le 7$, impossible for $m \ge 3$.
+\item $g_z = 1$ and $g_x = g_y = 0$: $L_z$ occupies one factor slot in each of $A$ and $B$ and cannot divide both $\widetilde{A}$ and $\widetilde{B}$, so $n_0(\widetilde{A}) + n_0(\widetilde{B}) \le 3$ while $\varepsilon_x + \varepsilon_y + \varepsilon_z = 2$, giving $2m + 2 \le 6$, impossible for $m \ge 3$.
+\item $g_x > 0$ and $g_y = g_z = 0$: again $n_0(\widetilde{A}) + n_0(\widetilde{B}) \le 3$. If $g_x = m - 1$, then $\varepsilon_x = 0$ and $2m + 2 \le (m - 1) + 3 + 2 = m + 4$; if $g_x \le m - 2$, then $2m + 2 \le (m - 2) + 3 + 3 = m + 4$. Both fail for $m \ge 3$.
+\item $g_y > 0$ and $g_x = g_z = 0$: again $n_0(\widetilde{A}) + n_0(\widetilde{B}) \le 3$. If $g_y \le m - 1$, then $L_y \mid \widetilde{H}$, so $L_y$ cannot divide either $\widetilde{A}$ or $\widetilde{B}$ (else it would divide both, contradicting $\gcd(\widetilde{A}, \widetilde{B}) = 1$), giving $n_0(\widetilde{A}) + n_0(\widetilde{B}) \le 2$ and $2m + 2 \le (m - 1) + 2 + 3 = m + 4$, impossible for $m \ge 3$. Thus $g_y = m$, $\varepsilon_y = 0$, and $2m + 2 \le m + 3 + 2 = m + 5$, which is false for every $m \ge 4$ and for $m = 3$ forces $(g_x, g_y, g_z) = (0, 3, 0)$ and $n_0(\widetilde{A}) + n_0(\widetilde{B}) = 3$, so $y$ divides one of $\widetilde{A}, \widetilde{B}$ with multiplicity $e \in \{1, 2, 3\}$.
+\end{enumerate}
+
+It remains to eliminate $m = 3$ with $(g_x, g_y, g_z) = (0, 3, 0)$. Pass to the centered sextic $Q_3(x, y) = 144\,P_3(x - \frac{3}{2}, y - 2)$, which preserves ridge-function representations and satisfies $H_6(Q_3) = y^3 x^2(4x - 3y)$, $H_5(Q_3) = 0$, $H_4(Q_3) = -4x^3 y + 39 x^2 y^2 - 25 x y^3 + \frac{3}{4} y^4$, and $H_3(Q_3) = -36 x^2 y + 12 y^3$. After ordering the two terms, dividing $H_6$ by $y^3$ yields
+\[
+c_1(x + b y)^3 + c_2 y^e(g_0 x + g_1 y)^{3 - e} = 4 x^3 - 3 x^2 y
+  \qquad (e \in \{1, 2, 3\}).
+\]
+Here $b \ne 0$ (otherwise only $\{x, y\}$ appear, contradicting Lemma~\ref{lem:twoline}). Setting $x = 1$ and applying Lemma~\ref{lem:deg3} with $(u, v) = (4, -3)$ leaves two subcases:
+\begin{itemize}
+\item \emph{Subcase (i): $e = 2$, $b = -\frac{1}{4}$.} Then $H_6(Q_3) = 4 y^3(x - \frac{1}{4} y)^3 - \frac{3}{4} y^5(x - \frac{1}{12} y)$. Writing the full representation with monic polynomials in $y$, $x - \frac{1}{4} y$, and $x - \frac{1}{12} y$, every monomial of the second term has $x$-degree at most $1$. Equating $[x^3 y^2]$ and $[x^2 y^3]$ in $H_5(Q_3) = 0$ annihilates the degree-$2$ coefficients of both cubic factors in the first term. Then $[x^3 y] H_4(Q_3) = -4$ equals $4 p_1$ (where $p_1$ is the linear coefficient of the first $y$-cubic), forcing $p_1 = -1$ and hence $[x^2 y^2] H_4(Q_3) = -3 p_1 = 3 \ne 39$, a contradiction.
+\item \emph{Subcase (ii): $e = 1$, $b = -1$.} Then $H_6(Q_3) = 4 y^3(x - y)^3 + 9 y^4(x - \frac{2}{3} y)^2$, and every monomial of the second term has $x$-degree at most $2$. In $H_5(Q_3) = 0$, $[x^3 y^2] = 0$ kills the $y^2$-coefficient of the first $y$-factor. Writing $Q_3 = 4 f_1(y) g_1(z) + 9 f_2(y) g_2(w)$ with $f_1(y) = y^3 + p_1 y + p_0$, $g_1(z) = z^3 + q_2 z^2 + q_1 z + q_0$ ($z = x - y$), $f_2(y) = y^4 + r_3 y^3 + r_2 y^2 + r_1 y + r_0$, and $g_2(w) = w^2 + s_1 w + s_0$ ($w = x - \frac{2}{3} y$), equating $[x^2 y^3], [x y^4], [y^5]$ in $H_5(Q_3) = 0$ yields $4 q_2 + 9 r_3 = 0$, $-8 q_2 - 12 r_3 + 9 s_1 = 0$, and $4 q_2 + 4 r_3 - 6 s_1 = 0$. Since $\det\left(\begin{smallmatrix} 4 & 9 & 0 \\ -8 & -12 & 9 \\ 4 & 4 & -6 \end{smallmatrix}\right) = 36 \ne 0$, we get $q_2 = r_3 = s_1 = 0$. In $H_3(Q_3) = -36 x^2 y + 12 y^3$, equating $[x^3]$ gives $4 p_0 = 0$ and equating $[x^2 y]$ gives $9 r_1 = -36$, so $r_1 = -4$, forcing $[x y^2] H_3(Q_3) = -12 r_1 = 48 \ne 0$, a contradiction.
+\end{itemize}
+This completes the proof for all $m \ge 3$.
+\end{proof}
+
+\subsection{The \texorpdfstring{$m = 2$}{m = 2} governing cubic: uniqueness, complex realization, and real obstruction}\label{subsec:m2}
+
+We analyze $m = 2$ on the centered quartic
+\[
+Q_2(x, y) = 12\,P_2\bigl(x - 1,\; y - \tfrac{3}{2}\bigr)
+  = 3x^2 y^2 - 2x y^3 - \tfrac{3}{4} x^2 + \tfrac{25}{2} x y
+    - 6 y^2 - 6 x + \tfrac{27}{2},
+\]
+whose homogeneous parts are $H_4(Q_2) = x y^2(3x - 2y)$, $H_3(Q_2) = 0$, $H_2(Q_2) = -\frac{3}{4} x^2 + \frac{25}{2} x y - 6 y^2$, $H_1(Q_2) = -6 x$, and $H_0(Q_2) = \frac{27}{2}$.
+
+\begin{lemma}[Arithmetic of the governing cubic $\Phi$]\label{lem:cubic}
+Let $\Phi(X) = 4X^3 - 117X^2 + 783X - 1458 \in \mathbb{Q}[X]$.
+\begin{enumerate}
+\item $\Phi$ is irreducible over $\mathbb{Q}$.
+\item For every $p \in \mathbb{R}$ with $p \le 9/4$, one has $\Phi(p) \le -243 < 0$.
+\item $\Phi$ has three distinct real roots $p_1 \in (33/10, 34/10)$, $p_2 \in (5, 6)$, and $p_3 \in (20, 21)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $\deg \Phi = 3$, $\Phi$ is reducible over $\mathbb{Q}$ if and only if it has a root $p \in \mathbb{Q}$. Writing $p / 3 = a / b$ in lowest terms ($a, b \in \mathbb{Z}$, $\gcd(a, b) = 1$, $b > 0$) transforms $\Phi(p) / 27 = 0$ into $4a^3 - 39a^2 b + 87a b^2 - 54 b^3 = 0$. Reducing modulo $5$ yields $4a^3 + a^2 b + 2a b^2 + b^3 \equiv 0 \pmod{5}$, and checking all $25$ pairs $(a, b) \bmod 5$ forces $a \equiv b \equiv 0 \pmod{5}$, contradicting $\gcd(a, b) = 1$. For~(2), observe
+\[
+\Phi(p) = (4p - 9)(p^2 - 27p + 135) - 243.
+\]
+For $p \le 9/4$ we have $4p - 9 \le 0$ and $p^2 - 27p + 135 = (\frac{9}{4} - p)^2 + \frac{45}{2}(\frac{9}{4} - p) + \frac{1269}{16} > 0$, whence $\Phi(p) \le -243$. For~(3), direct evaluation gives
+\begin{gather*}
+\Phi\bigl(\tfrac{33}{10}\bigr) = -\tfrac{2241}{500} < 0 < \tfrac{1112}{125} = \Phi\bigl(\tfrac{34}{10}\bigr), \\
+\Phi(5) = 32 > 0 > -108 = \Phi(6), \qquad
+\Phi(20) = -598 < 0 < 432 = \Phi(21),
+\end{gather*}
+so the intermediate value theorem yields roots $p_1, p_2, p_3$ in the three disjoint open intervals; moreover $\Phi(333/100) = -19197/62500 < 0 < 65851/62500 = \Phi(334/100)$, so $p_1 \in (3.33, 3.34)$.
+\end{proof}
+
+\begin{lemma}[Two-branch syzygy of the $(2, 2) + (2, 2)$ family]\label{lem:syzygy}
+Let $p, d, k \in \mathbb{C}$ satisfy $p \ne 0$, $d \ne 0$, and $d^2 = 9 - 4p$. Set
+\[
+\alpha = \frac{-3 + d}{2}, \qquad
+\beta = \frac{-3 - d}{2}, \qquad
+m_0 = \frac{25}{4} + \frac{1}{2} k^2 p(9 - 2p),
+\]
+so $\alpha + \beta = -3$, $\alpha - \beta = d$, $\alpha \beta = p$, $\alpha^2 + \beta^2 = 9 - 2p$, and $\alpha^2 - \beta^2 = -3d$. Define
+\begin{gather*}
+u_1 = \beta^2 k, \qquad r_1 = \alpha^2 k, \qquad
+v_1 = \beta d k, \qquad s_1 = -\alpha d k, \\
+u_0 = \frac{\frac{3}{4}\beta + m_0 \beta^2}{p}, \qquad
+r_0 = \frac{\frac{3}{4}\alpha + m_0 \alpha^2}{p}, \qquad
+v_0 = \frac{-\alpha^2 w_1 + w_2}{3d}, \qquad
+s_0 = \frac{-\beta^2 w_1 + w_2}{3d},
+\end{gather*}
+where $w_1 = 6d - (u_0 - r_0) - (u_1 v_1 - r_1 s_1)$ and $w_2 = -d(\beta u_0 + \alpha r_0)$, and form the quartic
+\begin{align*}
+\mathcal{F}_{p, d, k}(x, y) = -\frac{1}{d}\Bigl[
+  &(y^2 + u_1 y + u_0)\bigl((\alpha x + y)^2 + v_1(\alpha x + y) + v_0\bigr) \\
+  -\; &(y^2 + r_1 y + r_0)\bigl((\beta x + y)^2 + s_1(\beta x + y) + s_0\bigr)\Bigr].
+\end{align*}
+Then every monomial coefficient of $\mathcal{F}_{p, d, k}(x, y)$ agrees with that of $Q_2(x, y)$ identically in $(p, d, k)$ except $[x]$ and $[1]$, which satisfy
+\begin{align*}
+\alpha u_0 v_1 - \beta r_0 s_1 - 6d
+  &= \frac{d}{2}\bigl(k(9 - 2p) - 1\bigr)\bigl(p k^2(9 - 2p) + p k + 12\bigr), \\
+4 p^2\bigl(u_0 v_0 - r_0 s_0 + \tfrac{3}{2} d\bigr)
+  &= 9 d(3 - p)\bigl(p k^2(9 - 2p) + p k + 12\bigr)\bigl(p k^2(9 - 2p) - p k + 12\bigr).
+\end{align*}
+In particular, $\mathcal{F}_{p, d, k} = Q_2$ (that is, $\alpha u_0 v_1 - \beta r_0 s_1 = 6d$ and $u_0 v_0 - r_0 s_0 = -\frac{27}{2} d$) holds if and only if $k(9 - 2p) = 1$ and $\Phi(p) = 0$.
+\end{lemma}
+
+\begin{proof}
+Substituting $p = (9 - d^2) / 4$ converts each coefficient identity into a polynomial identity in $(d, k)$ after clearing the nonzero denominators $p$ and $3d$, verified by direct ring expansion. For the equivalence, $\alpha u_0 v_1 - \beta r_0 s_1 = 6d$ forces either $p k^2(9 - 2p) + p k + 12 = 0$ or $k(9 - 2p) = 1$. On the secondary branch $p k^2(9 - 2p) + p k + 12 = 0$, the second identity forces $u_0 v_0 - r_0 s_0 = -\frac{3}{2} d \ne -\frac{27}{2} d$ (leaving the constant residual $\mathcal{F}_{p, d, k} = Q_2 - 12$). On the primary branch $k(9 - 2p) = 1$ (so $9 - 2p \ne 0$ and $p k^2(9 - 2p) = p k$), substituting into the second identity and multiplying by $9 - 2p$ yields
+\[
+4 p^2(9 - 2p)\bigl(u_0 v_0 - r_0 s_0 + \tfrac{27}{2} d\bigr)
+  = -24 d\,(4p^3 - 117p^2 + 783p - 1458) = -24 d\,\Phi(p),
+\]
+which vanishes if and only if $\Phi(p) = 0$.
+\end{proof}
+
+\begin{remark}[Rational degenerate family for $Q_2 - 12$]\label{rem:secondary}
+The secondary branch $p k^2(9 - 2p) + p k + 12 = 0$ of Lemma~\ref{lem:syzygy} localizes the arithmetic obstruction at $m = 2$ to the constant term of $Q_2$: the shifted quartic $Q_2(x, y) - 12 = 12\bigl(\#\mathrm{SPP}^2(a, b) - 1\bigr)$ counting nonempty fillings in $\mathrm{SPP}^2(a, b)$ admits a one-parameter family of real (and even rational, for instance at $p = -18$, $d = 9$, $k = 1/9$, where $\alpha = 3$ and $\beta = -6$) $2 \times 2$ polynomial ridge determinants, whereas restoring the single all-zero filling eliminates the secondary branch and moves the minimal field of definition to $\mathbb{Q}(p_j, \sqrt{9 - 4p_j})$.
+\end{remark}
+
+Table~\ref{tab:cubic} records the numerical invariants of the three Galois-conjugate complex single-binomial realizations attached to $p_1, p_2, p_3$, where $s_j = \sqrt{4p_j - 9} > 0$, $d_j = i s_j$, $\Delta_u = u_1^2 - 4u_0$ (with $\Delta_r = \overline{\Delta_u}$), and $\Delta_v = v_1^2 - 4v_0$ (with $\Delta_s = \overline{\Delta_v}$).
+
+\begin{table}[ht]
+\centering
+\caption{The three roots of $\Phi(p) = 4p^3 - 117p^2 + 783p - 1458$ and the nonzero quadratic discriminants certifying complex single-binomial $2 \times 2$ realizations of $\#\mathrm{SPP}^2(a, b)$.}\label{tab:cubic}
+\footnotesize
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{lrrrrr}
+\hline
+Root & $p_j$ & $9 - 4p_j$ & $k_j = (9 - 2p_j)^{-1}$ & $\Delta_u = u_1^2 - 4u_0$ & $\Delta_v = v_1^2 - 4v_0$ \\
+\hline
+$p_1$ & $3.3322473382$ & $-4.3289893530$ & $0.4281728626$ & $-9.946254 - 23.814344\,i$ & $7.183565 - 0.012519\,i$ \\
+$p_2$ & $5.3072857721$ & $-12.2291430883$ & $-0.6193593611$ & $-6.654524 - 20.471862\,i$ & $32.280677 + 6.364182\,i$ \\
+$p_3$ & $20.6104668897$ & $-73.4418675587$ & $-0.0310357238$ & $18.850778 - 14.569828\,i$ & $-47.464242 - 86.959744\,i$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:ridge}]
+\emph{Step 1 (Single-binomial realization at $m = 2$).} Take the root $p = p_1 \in (3.33, 3.34)$ of $\Phi$ from Lemma~\ref{lem:cubic}, and set $s = \sqrt{4p - 9} > 0$, $d = i s \ne 0$ (so $d^2 = 9 - 4p$), and $k = (9 - 2p)^{-1}$ (as $9 - 2p > 2.32 > 0$). By Lemma~\ref{lem:syzygy}, $\frac{1}{12}\mathcal{F}_{p, d, k}(a + 1, b + \frac{3}{2}) = P_2(a, b) = \#\mathrm{SPP}^2(a, b)$ for all $a > b \ge 1$, giving a $2 \times 2$ determinant of monic quadratics in $b + \frac{3}{2}$, $\alpha(a + 1) + (b + \frac{3}{2})$, and $\beta(a + 1) + (b + \frac{3}{2})$. A monic quadratic $T^2 + q_1 T + q_0 \in \mathbb{C}[T]$ equals $c\,\binom{\eta T + \mu}{2} = \frac{c}{2}(\eta T + \mu)(\eta T + \mu - 1)$ for some $c, \eta, \mu \in \mathbb{C}$ whenever its discriminant $\Delta = q_1^2 - 4 q_0$ is nonzero: choosing $\rho \in \mathbb{C}^{\times}$ with $\rho^2 = \Delta$, one sets $\eta = \rho^{-1}$, $\mu = \frac{1}{2}(1 + q_1 \rho^{-1})$, and $c = 2 \rho^2$. At $p = p_1$, separating real and imaginary parts via $p = (s^2 + 9)/4$ gives
+\[
+\mathrm{Im}(u_1^2 - 4 u_0) = -\mathrm{Im}(r_1^2 - 4 r_0)
+  = \frac{s(141 p - 648)}{2 p(9 - 2p)} < 0,
+\]
+since $141 p < 141 \cdot 3.4 = 479.4 < 648$, and
+\[
+\mathrm{Re}(v_1^2 - 4 v_0) = \mathrm{Re}(s_1^2 - 4 s_0)
+  = \frac{-32 p^4 + 820 p^3 - 6723 p^2 + \frac{44793}{2} p - 26244}{p(9 - 2p)^2}.
+\]
+The numerator equals $(-8p - 29)\Phi(p) + \bigl(-3852 p^2 + \frac{66879}{2} p - 68526\bigr)$; the quadratic remainder is concave and positive at both $p = 3.33$ ($\approx 113.09$) and $p = 3.34$ ($\approx 190.56$), hence strictly positive at $p = p_1$. Thus all four discriminants are nonzero, and every matrix entry takes the form $c_{i, j}\binom{\alpha_{i, j} a + \beta_{i, j} b + \gamma_{i, j}}{2}$. Combined with Proposition~\ref{prop:m1-dichotomy} for $m = 1$, $\det(I_2) = 1$ for $m = 0$, and Theorem~\ref{thm:mge3} for $m \ge 3$ (as $c\,\binom{L + \gamma}{k}$ is a polynomial ridge function of $L$), this proves Theorem~\ref{thm:ridge}(1).
+
+\emph{Step 2 (Complex uniqueness at $m = 2$).} Let $P_2 = f_{0, 0}(L_{0, 0}) f_{1, 1}(L_{1, 1}) - f_{0, 1}(L_{0, 1}) f_{1, 0}(L_{1, 0})$ be any complex $2 \times 2$ polynomial ridge representation. Passing to $Q_2(x, y) = 12\,P_2(x - 1, y - \frac{3}{2})$ preserves all direction vectors $(\alpha_{i, j}, \beta_{i, j})$ and gives $Q_2 = P_1(U_1) Q_1(U_2) + P_2(W_1) Q_2(W_2)$, where both terms have exact total degree $4$ by Corollary~\ref{cor:exact-deg} and sum in top degree to $H_4(Q_2) = x y^2(3x - 2y)$. As in Theorem~\ref{thm:mge3}, at most one of $(g_x, g_y, g_z)$ is positive, with $g_x \le 1$, $g_y \le 2$, $g_z \le 1$, leaving five triples: $(0, 0, 0)$, $(1, 0, 0)$, $(0, 0, 1)$, $(0, 1, 0)$, and $(0, 2, 0)$. The first four and the $(2, 2) + (3, 1)$ subcase of $(0, 2, 0)$ all fail over $\mathbb{C}$:
+\begin{itemize}
+\item \emph{Case $(0, 0, 0)$.} No positive-degree factor among $U_1, U_2, W_1, W_2$ is proportional to $x$ or $y$, and no factor of term~$1$ is proportional to any factor of term~$2$. Order factors and terms so $a_1 = \deg P_1 \ge 4 - a_1 = \deg Q_1$, $b_1 = \deg P_2 \ge 4 - b_1 = \deg Q_2$, and $4 \ge a_1 \ge b_1 \ge 2$. Expanding $H_3(Q_2) = 0$ produces $U_1^{a_1 - 1} U_2^{\max(3 - a_1, 0)} \Lambda_1 + W_1^{b_1 - 1} W_2^{\max(3 - b_1, 0)} \Lambda_2 = 0$ with $\deg \Lambda_i \le 1$. Since $U_1^{a_1 - 1} U_2^{\max(3 - a_1, 0)}$ has degree at least $2$ and is coprime to $W_1 W_2$, it divides $\Lambda_2$, forcing $\Lambda_1 = \Lambda_2 = 0$; thus all subleading coefficients $[T^{a_1 - 1}] P_1$, $[T^{3 - a_1}] Q_1$, $[T^{b_1 - 1}] P_2$, $[T^{3 - b_1}] Q_2$ vanish. Five of the six pairs $(a_1, b_1)$ fail immediately: $(4, 4)$ violates Corollary~\ref{cor:hom-gcd} ($6 \le 1 + 1 + 3 = 5$); $(4, 2)$ forces $H_1(Q_2) = -6x$ to be a multiple of $U_1$, so $U_1 \propto x$; $(3, 3)$ gives $[T^0] Q_1 = [T^0] Q_2 = 0$ and $H_0 = 0 \ne \frac{27}{2}$; $(3, 2)$ forces $H_1(Q_2) = -6x$ to be a multiple of $U_2$, so $U_2 \propto x$; and $(2, 2)$ gives $H_1 = 0 \ne -6x$. For $(4, 3)$, writing $H_4(1, t) = c(1 + r t)^4 - c(1 + s_1 t)^3(1 + s_2 t) = 3t^2 - 2t^3$ yields $s_2 = 4r - 3s_1$, $6c(r - s_1)^2 = 3$, $4c(r - s_1)^2(r + 2s_1) = -2$ (so $r = -1 - 2s_1$), and $c(r - s_1)^2(r^2 + 2r s_1 + 3s_1^2) = 0$ (so $3s_1^2 + 2s_1 + 1 = 0$). Meanwhile $H_2(Q_2)(1, t) = -\frac{3}{4} + \frac{25}{2} t - 6 t^2$ is a linear combination of $(1 + r t)^2$ and $(1 + s_1 t)(1 + s_2 t)$, forcing $\det\left(\begin{smallmatrix} 1 & 1 & -3/4 \\ 2r & s_1 + s_2 & 25/2 \\ r^2 & s_1 s_2 & -6 \end{smallmatrix}\right) = 0$. Substituting $s_2 = 4r - 3s_1$ and $r = -1 - 2s_1$ turns this determinant into $(-21 s_1 + 53)(3s_1^2 + 2s_1 + 1) + \frac{3}{2}(17 s_1 - 21) = 0$, so $17 s_1 = 21$, contradicting $3s_1^2 + 2s_1 + 1 = 0$ (as $17^2(3 s_1^2 + 2 s_1 + 1) = 2326 \ne 0$).
+\item \emph{Case $(1, 0, 0)$ ($g_x = 1$).} Dividing $H_4(Q_2)$ by $x$ yields $c_1(y + b x)^3 + c_2 x^e(g_0 y + g_1 x)^{3 - e} = -2 y^3 + 3 x y^2$ with $e \in \{1, 2, 3\}$ (if $e = 0$, equating $[x^2 y]$ and $[x^3]$ in $c_1(y + b_1 x)^3 + c_2(y + b_2 x)^3 = -2 y^3 + 3 x y^2$ forces $b_1 b_2 = 0$, contradicting $g_y = 0$ or Lemma~\ref{lem:twoline}) and $b \ne 0$ (by Lemma~\ref{lem:twoline}). Lemma~\ref{lem:deg3} with $(u, v) = (-2, 3)$ yields either $e = 2$, $b = -\frac{1}{2}$ (giving $-2 x(y - \frac{1}{2} x)^3 + \frac{3}{2} x^3(y - \frac{1}{6} x)$, where $[y^3] H_3 = 0$ kills the constant term of the linear $x$-factor and forces $[y^2] H_2 = 0 \ne -6$) or $e = 1$, $b = -2$ (giving $-2 x(y - 2x)^3 - 9 x^2(y - \frac{4}{3} x)^2$, where $H_3 = 0$ kills the constant term of the linear $x$-factor and all three subleading coefficients, after which $H_2$ fixes the linear coefficient of the cubic to $q_1 = \frac{7}{4}$ and the constant terms of the two quadratics to $r_0 = \frac{2}{3}$ and $s_0 = -\frac{35}{108}$, forcing $H_0 = -9 r_0 s_0 = \frac{35}{18} \ne \frac{27}{2}$).
+\item \emph{Case $(0, 0, 1)$ ($g_z = 1$).} Setting $x = \frac{1}{3}(t + 2)$ and $y = 1$ sends $3x - 2y \mapsto t$ and $x y^2 \mapsto \frac{2}{3} + \frac{1}{3} t$, reducing $H_4(Q_2) / (3x - 2y)$ to Lemma~\ref{lem:deg3} with $(u, v) = (\frac{2}{3}, \frac{1}{3})$ ($b = 0$ gives $g_y = 2$, excluded). Writing $z = 3x - 2y$, both $e = 2$ ($\frac{2}{3} z(y + \frac{1}{6} z)^3 - \frac{1}{18} z^3(y + \frac{1}{18} z)$) and $e = 1$ ($\frac{2}{3} z(y + \frac{2}{3} z)^3 - z^2(y + \frac{4}{9} z)^2$) conflict with $Q_2$ expressed in $(z, y)$, where $[y^2] = 2$ and $[y] = -4$: in both cases $H_3 = 0$ annihilates the constant term of the linear $z$-factor and all subleading coefficients, forcing $[y^2] = 0 \ne 2$ when $e = 2$ and $[y] = 0 \ne -4$ when $e = 1$.
+\item \emph{Case $(0, 1, 0)$ ($g_y = 1$).} Ordering terms so term~$1$ has exact $y$-multiplicity $1$ and dividing $H_4(Q_2)$ by $y$ gives $c_1(x + b_1 y)^3 + c_2 y^e(g_0 x + g_1 y)^{3 - e} = 3x^2 y - 2x y^2$; evaluating at $y = 0$ forces $e = 0$, and $c_1(1 + b_1 t)^3 + c_2(1 + b_2 t)^3 = 3t - 2t^2$ yields $c_2 = -c_1$, $3 c_1(b_1 - b_2) = 3$, $b_1 + b_2 = -\frac{2}{3}$, and $b_1^3 = b_2^3$ with $b_1 \ne b_2$. Then $H_3(Q_2) = 0$ annihilates the constant terms of both linear $y$-factors, forcing $y \mid H_2(Q_2)$ and contradicting $[x^2] H_2(Q_2) = -\frac{3}{4} \ne 0$.
+\item \emph{Case $(0, 2, 0)$, subcase $(2, 2) + (3, 1)$.} A second term of $y$-multiplicity $4$ would use only $\{y, x - \frac{1}{3} y\}$, contradicting Lemma~\ref{lem:twoline}. For $y$-multiplicity $3$, $H_4(Q_2) = 3 y^2(x + u y)^2 - y^3\bigl((6u + 2)x + 3u^2 y\bigr)$ with $u \ne -\frac{1}{3}$. Solving the relations from $H_3(Q_2) = 0$, $H_2(Q_2)$, and $H_1(Q_2) = -6x$ implies $u \notin \{0, -\frac{1}{3}, -\frac{2}{3}\}$ and forces $H_0 = \frac{3}{2} \ne \frac{27}{2}$ identically in $u$ (the degenerate limit of the secondary branch in Remark~\ref{rem:secondary}).
+\end{itemize}
+Only $(0, 2, 0)$ with degree split $(2, 2) + (2, 2)$ remains: its two terms have the form $c_1(y^2 + u_1 y + u_0)\bigl((r_1 x + y)^2 + v_1(r_1 x + y) + v_0\bigr)$ and $-c_1(y^2 + r_1' y + r_0)\bigl((r_2 x + y)^2 + s_1(r_2 x + y) + s_0\bigr)$, where the $y$-coefficients of the non-$y$ forms are nonzero (since $c_1 r_1^2 x^2 + c_2 r_2^2 x^2 \ne 3x^2 - 2x y$) and $r_1, r_2 \in \mathbb{R}$ whenever all $\alpha_{i, j}, \beta_{i, j} \in \mathbb{R}$. Matching $H_4 / y^2 = 3x^2 - 2x y$ yields $2 c_1(r_1 - r_2) = -2$ and $c_1(r_1^2 - r_2^2) = 3$, so $d = r_1 - r_2 \ne 0$, $c_1 = -1/d$, and $r_1 + r_2 = -3$. Put $p = r_1 r_2$, so $d^2 = 9 - 4p$ and $p \ne 0$ (else one of $r_1, r_2$ vanishes, contradicting Lemma~\ref{lem:twoline}). Solving $H_3(Q_2) = 0$ expresses $(u_1, r_1', v_1, s_1) = (r_2^2 k, r_1^2 k, r_2 d k, -r_1 d k)$ in terms of a single parameter $k \in \mathbb{C}$; then $[x^2] H_2 = -\frac{3}{4}$ and $[x y] H_2 = \frac{25}{2}$ determine $u_0, r_0$, while $[y^2] H_2 = -6$ and $[y] H_1 = 0$ determine $v_0, s_0$, matching Lemma~\ref{lem:syzygy}. Finally $[x] H_1 = -6$ and $[1] H_0 = \frac{27}{2}$ force $k(9 - 2p) = 1$ and $\Phi(p) = 0$ by Lemma~\ref{lem:syzygy}, proving Theorem~\ref{thm:ridge}(2).
+
+\emph{Step 3 (Real-direction impossibility at $m = 2$).} If all $\alpha_{i, j}, \beta_{i, j}$ lie in $\mathbb{R}$ (with arbitrary $f_{i, j} \in \mathbb{C}[T]$), Theorem~\ref{thm:ridge}(2) produces $r_1, r_2 \in \mathbb{R}$ with $r_1 + r_2 = -3$ and $\Phi(r_1 r_2) = 0$. Since
+\[
+r_1 r_2 = \frac{(r_1 + r_2)^2 - (r_1 - r_2)^2}{4}
+  = \frac{9 - (r_1 - r_2)^2}{4} \le \frac{9}{4},
+\]
+Lemma~\ref{lem:cubic}(2) gives $\Phi(r_1 r_2) \le -243 < 0$, a contradiction. Together with Theorem~\ref{thm:mge3} for $m \ge 3$ and Proposition~\ref{prop:m1-dichotomy} for $m \le 1$, this proves Theorem~\ref{thm:ridge}(3).
+\end{proof}
+
+\section{Variable-Lower-Index \texorpdfstring{$\mathbb{Z}$}{Z}-Affine Binomial Determinants}\label{sec:affine}
+
+We now prove Theorem~\ref{thm:affine}, excluding $\#\mathrm{SPP}^m(a, b) = \det_{0 \le i, j < 2}\bigl[c_{i, j}\binom{U_{i, j}(a, b)}{V_{i, j}(a, b)}\bigr]$ for every $m \ge 2$, arbitrary complex weights $c_{i, j} \in \mathbb{C}$, and arbitrary integer-affine indices
+\[
+U_{i, j}(a, b) = u_{i, j} a + \widetilde{u}_{i, j} b + u^{(0)}_{i, j}, \qquad
+V_{i, j}(a, b) = v_{i, j} a + \widetilde{v}_{i, j} b + v^{(0)}_{i, j}.
+\]
+Two phenomena must be controlled: when $U < 0 < V$, upper negation $\binom{-n}{k} = (-1)^k\binom{n + k - 1}{k}$ introduces an alternating sign $(-1)^{V(a, b)}$; and when both diagonal products grow exponentially at the same rate along a ray, their leading asymptotics may cancel. Restricting to the even sublattice $(2a, 2b)$ freezes the parity factor $(-1)^{2(v a + \widetilde{v} b) + v^{(0)}} = (-1)^{v^{(0)}}$, and an elementary rational shift-ratio operator eliminates exponential cancellation without invoking Stirling's formula.
+
+\subsection{Open-subcone dichotomy of a \texorpdfstring{$\mathbb{Z}$}{Z}-affine binomial entry}\label{subsec:subcone}
+
+Given an open rational slope interval $(r_1, r_2)$ with $1 \le r_1 < r_2$ and a linear form $L(a, b) = \alpha a + \beta b$ with $\alpha, \beta \in \mathbb{Z}$, either $\alpha = \beta = 0$ or there exist a nonempty open subinterval $(r_1', r_2') \subset (r_1, r_2)$ and $\delta \in \mathbb{Q}_{> 0}$ on which either $L(a, b) \ge \delta b$ throughout or $L(a, b) \le -\delta b$ throughout. Moreover, if $F \in \mathbb{C}[x, y]$ vanishes at $(2a, 2b)$ for all integers $b \ge B$ and $r_1' b < a < r_2' b$, then for every sufficiently large $b$ the interval $(r_1' b, r_2' b)$ contains more than $\deg_x F$ integers, forcing every $x$-coefficient of $F$ to vanish at infinitely many points $2b$ and hence $F = 0$.
+
+\begin{lemma}[Even-subcone polynomial/exponential dichotomy]\label{lem:subcone}
+Let $1 \le r_1 < r_2$ in $\mathbb{Q}$, $c \in \mathbb{C}$, and $U(a, b) = u a + \widetilde{u} b + u_0$, $V(a, b) = v a + \widetilde{v} b + v_0$ with integer coefficients, and put $E(a, b) = c\,\binom{U(2a, 2b)}{V(2a, 2b)}$. There exist $r_1 \le r_1' < r_2' \le r_2$ in $\mathbb{Q}$ and $B \ge 1$ such that on the subcone $\mathcal{C} = \{(a, b) \in \mathbb{N}^2 : b \ge B,\; r_1' b < a < r_2' b\}$ one of the following holds:
+\begin{enumerate}
+\item \emph{(Real-slope polynomial ridge regime.)} There exist $f \in \mathbb{C}[T]$ and $\alpha, \beta \in \mathbb{R}$ such that $E(a, b) = f(\alpha \cdot 2a + \beta \cdot 2b)$ for all $(a, b) \in \mathcal{C}$.
+\item \emph{(Strictly growing classical binomial regime.)} There exist $c' \in \mathbb{C}^{\times}$ and integer-affine forms $N(a, b) = n_1 a + n_2 b + n_0$, $K(a, b) = k_1 a + k_2 b + k_0$ such that for all $(a, b) \in \mathcal{C}$ one has $k_1 a + k_2 b \ge 1$, $(n_1 - k_1) a + (n_2 - k_2) b \ge 1$, $0 \le K(a, b) \le N(a, b)$, and $E(a, b) = c'\,\binom{N(a, b)}{K(a, b)}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Assume $c \ne 0$ (else~(1) holds with $f = 0$). Shrink $(r_1, r_2)$ successively to sign-stabilize the linear parts $L_U$, $L_V$, and $L_{U - V} = L_U - L_V$ on $(r_1', r_2')$, and choose $B$ large enough that $\delta B > |u_0| + |v_0| + 2$ for each nonzero form:
+\begin{itemize}
+\item If $L_V = 0$, then $V(2a, 2b) = v_0$ is constant: $E = 0$ if $v_0 < 0$, while for $v_0 \ge 0$ the entry $E(a, b) = c\,\binom{U(2a, 2b)}{v_0}$ is a degree-$v_0$ polynomial in $u(2a) + \widetilde{u}(2b)$, giving~(1).
+\item If $L_V < 0$ on $\mathcal{C}$, then $V(2a, 2b) < 0$ on $\mathcal{C}$, so $E = 0$, giving~(1).
+\item Suppose $L_V > 0$, so $V(2a, 2b) \ge 1$ on $\mathcal{C}$. If $L_U > 0$: when $L_{U - V} < 0$, $0 \le U < V$ gives $E = 0$ (case~(1)); when $L_{U - V} = 0$, $U - V = u_0 - v_0$ is constant, giving $E = 0$ if $u_0 - v_0 < 0$ and $E = c\,\binom{U(2a, 2b)}{u_0 - v_0}$ by symmetry if $u_0 - v_0 \ge 0$ (case~(1)); when $L_{U - V} > 0$, setting $N = U(2a, 2b)$ and $K = V(2a, 2b)$ gives~(2). If $L_U = 0$, so $U(2a, 2b) = u_0$: when $u_0 \ge 0$, $V > u_0$ gives $E = 0$ (case~(1)); when $u_0 < 0$, putting $r = -u_0 - 1 \ge 0$ and applying upper negation on the even sublattice gives
+\[
+\binom{u_0}{V(2a, 2b)}
+  = (-1)^{2(v a + \widetilde{v} b) + v_0}\binom{V(2a, 2b) + r}{V(2a, 2b)}
+  = (-1)^{v_0}\binom{V(2a, 2b) + r}{r},
+\]
+a degree-$r$ polynomial in $v(2a) + \widetilde{v}(2b)$ (case~(1)). Finally, if $L_U < 0$, then $U(2a, 2b) \le -1$ on $\mathcal{C}$, and upper negation gives
+\[
+E(a, b) = c(-1)^{v_0}\binom{V(2a, 2b) - U(2a, 2b) - 1}{V(2a, 2b)},
+\]
+with $N = V(2a, 2b) - U(2a, 2b) - 1$, $K = V(2a, 2b)$, $L_K = 2 L_V > 0$, and $L_{N - K} = -2 L_U > 0$, yielding~(2). \qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{Rational shift-ratio annihilation}\label{subsec:shiftratio}
+
+Along a rational ray $(a, b) = (p_R t, q_R t)$ ($t \in \mathbb{N}$, $t \to \infty$) in $\mathcal{C}$, each factor in regime~(2) takes the form $g(t) = c'\,\binom{A t + n_0}{K t + k_0}$ with integers $A > K \ge 1$. Shifting $t \mapsto t + 1$ gives
+\[
+\frac{g(t + 1)}{g(t)}
+  = \frac{\prod_{j=1}^{A} (A t + n_0 + j)}
+    {\prod_{j=1}^{K} (K t + k_0 + j)\,
+     \prod_{j=1}^{A - K} \bigl((A - K)t + (n_0 - k_0) + j\bigr)}
+  = \frac{N_g(t)}{D_g(t)},
+\]
+a rational function with $\deg N_g = \deg D_g = A$ and limit
+\[
+\lim_{t \to \infty} \frac{N_g(t)}{D_g(t)}
+  = \frac{A^A}{K^K (A - K)^{A - K}} = \rho_g > 1,
+\]
+since $\rho_g = \bigl(1 + \frac{A - K}{K}\bigr)^K \bigl(1 + \frac{K}{A - K}\bigr)^{A - K} \ge \bigl(1 + \frac{A - K}{K}\bigr)\bigl(1 + \frac{K}{A - K}\bigr) > 2$. Any nonzero polynomial $Q(t)$ satisfies $Q(t + 1) / Q(t) \to 1$. Hence multiplying two factors yields either a product of two real-slope polynomial ridge functions on $\mathcal{C}$, or (after avoiding the at most four isolated vanishing slopes $-\beta_{i, j} / \alpha_{i, j}$) an eventually nonvanishing sequence $T(t)$ with rational shift ratio $T(t + 1) / T(t) = N(t) / D(t) \to \rho > 1$.
+
+\begin{lemma}[Rational shift-ratio annihilation]\label{lem:annihilate}
+Let $P \in \mathbb{C}[T]$ be nonzero, and suppose $T_1(t) + T_2(t) = P(t)$ for all integers $t \ge T_0$, where $T_1(t) \ne 0$ satisfies $D_1(t) T_1(t + 1) = N_1(t) T_1(t)$ with $N_1, D_1 \in \mathbb{C}[T]$ and $N_1(t) / D_1(t) \to \rho_1 > 1$, while either $T_2(t) = 0$ for all $t \ge T_0$ or $T_2(t) \ne 0$ satisfies $D_2(t) T_2(t + 1) = N_2(t) T_2(t)$ with $N_2, D_2 \in \mathbb{C}[T]$ and $N_2(t) / D_2(t) \to \rho_2 \in [1, \rho_1]$. Then no such sequences exist.
+\end{lemma}
+
+\begin{proof}
+If $T_2 = 0$, then $T_1(t) = P(t)$ gives $N_1(t) / D_1(t) = P(t + 1) / P(t) \to 1 < \rho_1$, a contradiction. Otherwise, applying the difference operator $D_2(t) S(t + 1) - N_2(t) S(t)$ annihilates $T_2$ and, after multiplying by $D_1(t)$, gives
+\[
+\Delta(t)\,T_1(t) = D_1(t)\bigl(D_2(t) P(t + 1) - N_2(t) P(t)\bigr) =: R(t)
+  \qquad (t \ge T_0),
+\]
+where $\Delta = N_1 D_2 - N_2 D_1 \in \mathbb{C}[T]$ and $R \in \mathbb{C}[T]$. If $\Delta = 0$, then $R(t) = 0$ for all $t \ge T_0$, so $R = 0$; since $D_1 \ne 0$ and $P \ne 0$, this yields $N_2(t) / D_2(t) = P(t + 1) / P(t) \to 1$, contradicting $N_2 / D_2 = N_1 / D_1 \to \rho_1 > 1$. If $\Delta \ne 0$, pick $r \in (1, \rho_1)$. Since $|T_1(t + 1)| / |T_1(t)| \to \rho_1 > r$, we have $|T_1(t)| \ge c_0 r^t$ for large $t$ with $c_0 > 0$, and since $\deg \Delta \ge 0$ this implies $|\Delta(t)\,T_1(t)| \ge c_1 r^t$ for large $t$ with $c_1 > 0$, contradicting $|R(t)| = O(t^{\deg R}) = o(r^t)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:affine}]
+For $m = 0$, $\det(I_2) = 1$, and for $m = 1$, Proposition~\ref{prop:m1-dichotomy} provides two unweighted integer-affine $2 \times 2$ single-binomial formulas. Conversely, let $m \ge 2$ and suppose $\#\mathrm{SPP}^m(a, b) = \det_{0 \le i, j < 2}\bigl[c_{i, j}\binom{U_{i, j}(a, b)}{V_{i, j}(a, b)}\bigr]$ for all $a > b \ge 1$. Restricting to $(2a, 2b)$ and applying Lemma~\ref{lem:subcone} successively to the four entries starting from $(r_1, r_2) = (1, 2)$ yields $1 \le r_4 < s_4 \le 2$ in $\mathbb{Q}$ and $B \ge 1$. Choose a rational slope $p_R / q_R \in (r_4, s_4)$ distinct from the at most four real ratios $-\beta_{i, j} / \alpha_{i, j}$ of nonzero polynomial-regime slopes (for instance among the five interior points $r_4 + \frac{k}{6}(s_4 - r_4)$, $1 \le k \le 5$). The ray polynomial $P_{\mathrm{ray}}(t) = P_m(2 p_R t, 2 q_R t)$ is nonzero because $P_{\mathrm{ray}}(1) = \#\mathrm{SPP}^m(2 p_R, 2 q_R) \ge 1$. If either diagonal product enters the exponential regime ($\rho > 1$), ordering the terms by $\rho_1 \ge \rho_2$ contradicts Lemma~\ref{lem:annihilate}. Thus both diagonal products lie in the real-slope polynomial ridge regime throughout $\mathcal{C}$, so $P_m(x, y) - \bigl(f_1(L_1) g_1(L_2) - f_2(M_1) g_2(M_2)\bigr)$ vanishes at $(2a, 2b)$ for all $(a, b) \in \mathcal{C}$ and therefore vanishes identically in $\mathbb{C}[x, y]$, with all four linear forms having real slopes. Evaluating at all $a > b \ge 1$ contradicts Theorem~\ref{thm:ridge}(3). Specializing to $l = 2$, $m = 2$ and embedding $\mathbb{Q} \hookrightarrow \mathbb{C}$ refutes any universal $l \times l$ rational-weighted $\mathbb{Z}$-affine single-binomial formula.
+\end{proof}
+
+\section{Bordered Binomial Determinants and Irreducibility of the Stembridge Pfaffian}\label{sec:bordered}
+
+\subsection{Bordered \texorpdfstring{$(m + 3) \times (m + 3)$}{(m + 3) x (m + 3)} pure binomial determinant}\label{subsec:bordered}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bordered-pfaff}(1)]
+Fix $m \ge 0$ and define $u, v \in \mathbb{Z}^{m+2}$ ($0 \le s \le m + 1$) and the $(m + 2) \times (m + 2)$ upper-unitriangular parity matrix $C$ by
+\[
+u_s = \begin{cases}
+  \binom{a + s}{s}, & 0 \le s \le m, \\
+  0, & s = m + 1,
+\end{cases} \qquad
+v_s = \binom{b + s}{s}, \qquad
+C_{s, c} = \begin{cases}
+  1, & s \le c \text{ and } 2 \mid (c - s), \\
+  0, & \text{otherwise}.
+\end{cases}
+\]
+Every entry of the $(m + 3) \times (m + 3)$ bordered matrix $B = \left(\begin{smallmatrix} 0 & u^{\mathsf{T}} \\ v & C \end{smallmatrix}\right)$ is an unweighted nonnegative classical binomial coefficient: $0 = \binom{0}{1}$, $1 = \binom{0}{0}$, $\binom{a + s}{s}$, and $\binom{b + s}{s}$. The inverse of $C$ is $I_{m+2} - S^2$, where $S_{s, c} = \delta_{c, s + 1}$ is the superdiagonal shift: for $s \le c$, $C_{s, c} - C_{s + 2, c}$ vanishes when $s + 2 \le c$ and equals $\delta_{s, c}$ otherwise. Left-multiplying $B$ by the unimodular matrix $\mathrm{diag}(1, I_{m+2} - S^2)$ turns $B$ into $\left(\begin{smallmatrix} 0 & u^{\mathsf{T}} \\ w & I_{m+2} \end{smallmatrix}\right)$ with $w_s = v_s - v_{s+2}$ (setting $v_{m+2} = v_{m+3} = 0$). Expanding along row~$0$ and column~$0$ yields
+\[
+\det(B) = -\sum_{s=0}^{m+1} u_s w_s
+  = -\sum_{s=0}^{m} \binom{a + s}{s}\binom{b + s}{s}
+    + \sum_{s=0}^{m-1} \binom{a + s}{s}\binom{b + s + 2}{s + 2}
+  = -\#\mathrm{SPP}^m(a, b)
+\]
+by Proposition~\ref{prop:two-row}, since $u_{m+1} = 0$ and $w_m = v_m = \binom{b + m}{m}$. Swapping rows~$0$ and~$1$ of $B$ negates the determinant while preserving every entry as an unweighted nonnegative binomial coefficient $\binom{N_{i, j}}{K_{i, j}}$, giving $\#\mathrm{SPP}^m(a, b)$.
+
+Conversely, suppose $\#\mathrm{SPP}^m(a, b) = \det\left(\begin{smallmatrix} 0 & u(a)^{\mathsf{T}} \\ v(b) & C \end{smallmatrix}\right)$ has size $(K + 1) \times (K + 1)$. Then $K = 0$ gives $0 = \#\mathrm{SPP}^m(2, 1) \ge 1$, while for $K \ge 1$ cofactor expansion along row~$0$ and column~$0$ yields $\#\mathrm{SPP}^m(a, b) = -\sum_{s=0}^{K-1} u_s(a)\bigl(\sum_{r=0}^{K-1} (\mathrm{adj}\,C)_{s, r} v_r(b)\bigr)$, a separation of rank $K$, forcing $K \ge m + 1$ by Theorem~\ref{thm:row-sep}(3) with $t = 0$.
+\end{proof}
+
+\subsection{Pairwise ridge-function Pfaffian obstruction for all \texorpdfstring{$l \ge 2$}{l >= 2}}\label{subsec:pfaff-obs}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bordered-pfaff}(2)]
+Let $l \ge 2$, put $r = \lceil l / 2 \rceil \ge 1$ and $t = l - 2$, and suppose $6r \le m + 5$ and $\#\mathrm{SPP}^m(\lambda) = \mathrm{Pf}(A(\lambda))$ for a $2r \times 2r$ alternating matrix $A(\lambda)$ with upper-triangular entries $A_{i, j}(\lambda) = f_{i, j}(\alpha_{i, j}\lambda_i + \beta_{i, j}\lambda_j)$ ($f_{i, j} \in \mathbb{C}[T]$, $\alpha_{i, j}, \beta_{i, j} \in \mathbb{C}$, with $\lambda_{2r-1} = 0$ if $l$ is odd). Fix the strict tail $\tau = (t, t - 1, \ldots, 1)$ of length $t$. For $\lambda = (a, b, \tau)$ with $a > b > t$, every entry $A_{i, j}(\lambda)$ with $2 \le i < j < 2r$ depends only on $\tau$, every entry $A_{0, j}(\lambda)$ with $j \ge 2$ is a univariate polynomial in $a$, and every entry $A_{1, j}(\lambda)$ with $j \ge 2$ is a univariate polynomial in $b$; only $A_{0, 1}(\lambda) = f_{0, 1}(\alpha_{0, 1} a + \beta_{0, 1} b)$ couples $a$ and $b$.
+
+Expanding $\mathrm{Pf}(A(\lambda))$ along row~$0$ separates $\mathrm{Pf}(A_{\widehat{0, 1}}(\tau))\,f_{0, 1}(\alpha_{0, 1} a + \beta_{0, 1} b)$ from the $2r - 2$ terms $j \in \{2, \ldots, 2r - 1\}$, and expanding each remaining $(2r - 2) \times (2r - 2)$ sub-Pfaffian along its first row (row~$1$ of $A$) turns its cofactor into a univariate polynomial in $b$. Comparing on $a > b > t$ with the separation-kernel polynomial
+\[
+P_\tau(x, y) = \sum_{k=0}^{m} \sum_{q=0}^{m+1}
+  \mathcal{K}^{(m, \tau)}_{k, q}\,\binom{x - 1 + m - k}{m - k}
+  \binom{y - 1 + m + 1 - q}{m + 1 - q} \in \mathbb{C}[x, y]
+\]
+yields the polynomial identity
+\[
+P_\tau(x, y) = g(a_0 x + b_0 y) + \sum_{p=0}^{2r-3} u_p(x)\,v_p(y) \in \mathbb{C}[x, y]
+\]
+for some $g, u_p, v_p \in \mathbb{C}[T]$ and $a_0, b_0 \in \mathbb{C}$.
+
+For any $0 \le s \le m$, set $R = m + 1 - s$ and $C = m + 2 - s$, and define $M^{(s)} \in \mathbb{C}^{R \times C}$ by $M^{(s)}_{i, j} = [x^{s+i} y^{s+j}] P_\tau$ ($0 \le i < R$, $0 \le j < C$). Because $\binom{x - 1 + d}{d}$ has exact degree $d$ and leading coefficient $1 / d!$, only summands with $m - k \ge s$ and $m + 1 - q \ge s$ contribute, so $M^{(s)} = U_A \mathcal{K}_{\mathrm{sub}} U_B$ where $U_A \in \mathbb{C}^{R \times R}$ and $U_B \in \mathbb{C}^{C \times C}$ are invertible triangular matrices and $\mathcal{K}_{\mathrm{sub}}$ is (after reversing row and column order) the leading $R \times C$ block of $\mathcal{K}^{(m, \tau)}$. Setting $q = \lceil R / 2 \rceil \ge 1$ gives $R \le 2q \le R + 1 = C \le m + 2$, so the leading $2q \times 2q$ submatrix of $\mathcal{K}^{(m, \tau)}$ is invertible by Proposition~\ref{prop:leading-pfaff}, whence $\mathrm{rank}(M^{(s)}) = R = m + 1 - s$.
+
+We conclude by dividing into three cases:
+\begin{itemize}
+\item \emph{Case 1: $r = 1$ ($l = 2$, $m \ge 1$).} Here $P_\tau(x, y) = g(a_0 x + b_0 y)$. If $a_0 b_0 = 0$, every entry of $M^{(1)}$ vanishes, contradicting $\mathrm{rank}(M^{(1)}) = m \ge 1$. If $a_0 b_0 \ne 0$, let $d = \deg g$; since $\deg_x P_\tau \le m$, we must have $d \le m$ (else $[x^d y^0] P_\tau = g_d a_0^d \ne 0$). Then $2m > d$ and $2m + 1 > d$ (as $m \ge 1$), so both entries $[x^m y^m]$ and $[x^m y^{m+1}]$ of $M^{(m)}$ vanish, contradicting $\mathrm{rank}(M^{(m)}) = 1$.
+\item \emph{Case 2: $r \ge 2$ and $a_0 b_0 = 0$.} Here $m \ge 6r - 5 \ge 2r + 3$, and $[x^{1+i} y^{1+j}] g(a_0 x + b_0 y) = 0$ for all $i, j \ge 0$, so $\mathrm{rank}(M^{(1)}) \le 2r - 2 < m = \mathrm{rank}(M^{(1)})$, a contradiction.
+\item \emph{Case 3: $r \ge 2$ and $a_0 b_0 \ne 0$.} Let $d = \deg g$. First, $d \le m + 2r - 2$: if $d \ge m + 2r - 1$, then for all $0 \le i, j < 2r - 1$ we have $d - i \ge m + 1 > \deg_x P_\tau$, so $[x^{d-i} y^j] P_\tau = 0$ and the $(2r - 1) \times (2r - 1)$ matrix $T_{i, j} = [x^{d-i} y^j] g(a_0 x + b_0 y) = -\sum_{p=0}^{2r-3} ([x^{d-i}] u_p)([y^j] v_p)$ has rank at most $2r - 2$; yet $T_{i, j} = g_{d - i + j}\binom{d - i + j}{d - i} a_0^{d - i} b_0^j$ vanishes for $j > i$ and has nonzero diagonal $T_{i, i} = g_d\binom{d}{d - i} a_0^{d - i} b_0^i \ne 0$, giving rank $2r - 1$, a contradiction. Now take $s = \lfloor (m + 2r) / 2 \rfloor$. Since $6r \le m + 5$, we have $s \le m$ and $2s \ge m + 2r - 1 > d$, so $(s + i) + (s + j) \ge 2s > d$ and $[x^{s+i} y^{s+j}] g(a_0 x + b_0 y) = 0$ for all $0 \le i < R$, $0 \le j < C$. Thus $\mathrm{rank}(M^{(s)}) \le 2r - 2$, whereas $6r \le m + 5$ yields $\mathrm{rank}(M^{(s)}) = m + 1 - \lfloor (m + 2r)/2 \rfloor = \lceil (m - 2r + 2)/2 \rceil \ge 2r - 1$, a contradiction. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Formalization in Lean 4}\label{sec:lean}
+
+Every definition, auxiliary lemma, and theorem in this paper has been formalized and mechanically verified in Lean 4 with Mathlib in the standalone module \href{\leanbase}{\leandecl{Mathoverflow\allowbreak{}350445.\allowbreak{}lean}}, with zero unproved assumptions and zero external computer-algebra calls; every exported theorem depends only on the standard foundational axioms \leandecl{propext}, \leandecl{Classical.\allowbreak{}choice}, and \leandecl{Quot.\allowbreak{}sound}. The development constructs self-contained proofs of the Lindstrom--Gessel--Viennot lemma, the Pfaffian with its arbitrary-row expansion, congruence transformation, Ishikawa--Wakayama minor summation, and Schur-complement sub-Pfaffian law, the projective Mason--Stothers inequality over $\mathbb{C}[X]$, the complete complex case classification and governing cubic syzygy at $m = 2$, and the even-subcone rational shift-ratio annihilation argument for variable-lower-index $\mathbb{Z}$-affine binomial determinants.
+
+In the public namespace \leandecl{Mathoverflow\allowbreak{}350445}, strict partitions, shifted diagrams, and bounded shifted plane partitions are defined by \href{\leanbase#L7373}{\leandecl{IsStrict\allowbreak{}Partition}}, \href{\leanbase#L7378}{\leandecl{IsShifted\allowbreak{}Cell}}, and \href{\leanbase#L7383}{\leandecl{Shifted\allowbreak{}Plane\allowbreak{}Partition}}; unshifted skew and ordinary bounded plane partitions by \href{\leanbase#L7394}{\leandecl{IsSkew\allowbreak{}Cell}}, \href{\leanbase#L7398}{\leandecl{Skew\allowbreak{}Plane\allowbreak{}Partition}}, and \href{\leanbase#L7409}{\leandecl{Plane\allowbreak{}Partition}}; generalized integer and field binomial coefficients by \href{\leanbase#L7414}{\leandecl{intBinom}} and \href{\leanbase#L7419}{\leandecl{genBinom}}; the Pfaffian, even-length padding, and Stembridge--Hopkins--Lai skew-symmetric matrix by \href{\leanbase#L7423}{\leandecl{pfaffian}}, \href{\leanbase#L7431}{\leandecl{padStrict}}, and \href{\leanbase#L7436}{\leandecl{hopkins\allowbreak{}Lai\allowbreak{}Matrix}}; and two-row prepending, the $m = 1$ lower-Hessenberg entry, and the $(m + 3) \times (m + 3)$ pure binomial indices by \href{\leanbase#L7447}{\leandecl{prependTwo}}, \href{\leanbase#L7452}{\leandecl{hessenberg\allowbreak{}One\allowbreak{}Entry}}, \href{\leanbase#L7456}{\leandecl{bordered\allowbreak{}Choose\allowbreak{}Upper}}, and \href{\leanbase#L7462}{\leandecl{bordered\allowbreak{}Choose\allowbreak{}Lower}}. Table~\ref{tab:lean} maps each mathematical theorem of Sections~\ref{sec:intro}--\ref{sec:bordered} to its exported Lean 4 theorem in \leandecl{Mathoverflow\allowbreak{}350445}.
+
+\begin{table}[ht]
+\centering
+\caption{Exported theorems in \leandecl{Mathoverflow350445.lean}.}\label{tab:lean}
+\footnotesize
+\renewcommand{\arraystretch}{1.16}
+\begin{tabular}{llr}
+\hline
+Paper result & Lean 4 theorem & Line \\
+\hline
+Kreweras skew determinant (Section~\ref{subsec:pfaffian}) & \href{\leanbase#L7478}{\leandecl{kreweras\_det}} & 7478 \\
+MacMahon determinant (Section~\ref{subsec:pfaffian}) & \href{\leanbase#L7489}{\leandecl{macmahon\_det}} & 7489 \\
+Stembridge--Hopkins--Lai Pfaffian (Lemma~\ref{lem:minor-sum}) & \href{\leanbase#L7497}{\leandecl{stembridge\_hopkins\_lai\_pfaffian}} & 7497 \\
+Two-row summation formula (Proposition~\ref{prop:two-row}) & \href{\leanbase#L7504}{\leandecl{spp\_two\_row\_formula}} & 7504 \\
+Exact separation rank $m + 1$ (Theorem~\ref{thm:row-sep}(3)) & \href{\leanbase#L7513}{\leandecl{spp\_separation\_rank\_exact}} & 7513 \\
+Uniform $m = 1$ Hessenberg formula (Theorem~\ref{thm:row-sep}(2)) & \href{\leanbase#L7528}{\leandecl{spp\_height\_one\_hessenberg\_det}} & 7528 \\
+Row-separated classification (Theorem~\ref{thm:row-sep}(1)) & \href{\leanbase#L7536}{\leandecl{row\_separated\_det\_iff}} & 7536 \\
+Height-one $2 \times 2$ binomial determinants (Prop.~\ref{prop:m1-dichotomy}) & \href{\leanbase#L7547}{\leandecl{spp\_height\_one\_two\_row\_dets}} & 7547 \\
+Unit-slope row-separated dichotomy (Prop.~\ref{prop:m1-dichotomy}) & \href{\leanbase#L7558}{\leandecl{unit\_slope\_row\_separated\_two\_row\_iff}} & 7558 \\
+Irreducibility and real roots of $\Phi$ (Lemma~\ref{lem:cubic}) & \href{\leanbase#L7569}{\leandecl{governing\_cubic\_irreducible\_and\_roots}} & 7569 \\
+Complex $m = 2$ slope uniqueness (Theorem~\ref{thm:ridge}(2)) & \href{\leanbase#L7582}{\leandecl{spp\_two\_complex\_ridge\_cubic\_classification}} & 7582 \\
+Complex $2 \times 2$ classification (Theorem~\ref{thm:ridge}(1)) & \href{\leanbase#L7596}{\leandecl{spp\_two\_row\_complex\_ridge\_and\_binom\_iff}} & 7596 \\
+Real-slope $2 \times 2$ classification (Theorem~\ref{thm:ridge}(3)) & \href{\leanbase#L7614}{\leandecl{spp\_two\_row\_real\_ridge\_and\_binom\_iff}} & 7614 \\
+$\mathbb{Z}$-affine $2 \times 2$ classification (Theorem~\ref{thm:affine}) & \href{\leanbase#L7635}{\leandecl{spp\_two\_row\_affine\_int\_binom\_iff}} & 7635 \\
+Negative resolution of MO 350445 (Theorem~\ref{thm:affine}) & \href{\leanbase#L7649}{\leandecl{mathoverflow\_350445\_disproof}} & 7649 \\
+Bordered $(m + 3) \times (m + 3)$ determinant (Thm.~\ref{thm:bordered-pfaff}(1)) & \href{\leanbase#L7695}{\leandecl{spp\_two\_row\_bordered\_choose\_det}} & 7695 \\
+Bordered size lower bound $m + 2$ (Thm.~\ref{thm:bordered-pfaff}(1)) & \href{\leanbase#L7704}{\leandecl{spp\_two\_row\_bordered\_size\_lower\_bound}} & 7704 \\
+Pairwise ridge Pfaffian obstruction (Thm.~\ref{thm:bordered-pfaff}(2)) & \href{\leanbase#L7719}{\leandecl{no\_pairwise\_ridge\_pfaffian}} & 7719 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+
+\bibitem{gessel1985}
+I.~Gessel and G.~Viennot, \emph{Binomial determinants, paths, and hook length formulae}, Adv. Math. \textbf{58} (1985), no.~3, 300--321. \url{https://doi.org/10.1016/0001-8708(85)90121-5}
+
+\bibitem{hopkins2020}
+Sam Hopkins, \emph{Determinantal formula for plane partitions of shifted shape}, MathOverflow question 350445, January 14, 2020. \url{https://mathoverflow.net/questions/350445}
+
+\bibitem{hopkins2024}
+Sam Hopkins, \emph{Order polynomial product formulas and poset dynamics}, in \emph{Open Problems in Algebraic Combinatorics}, Proc. Sympos. Pure Math., vol.~110, Amer. Math. Soc., Providence, RI, 2024, pp.~135--157. \url{https://doi.org/10.1090/pspum/110/02006}
+
+\bibitem{hopkins2021}
+Sam Hopkins and T.~Lai, \emph{Plane partitions of shifted double staircase shape}, J. Combin. Theory Ser.~A \textbf{183} (2021), 105486. \url{https://doi.org/10.1016/j.jcta.2021.105486}
+
+\bibitem{ishikawa1995}
+M.~Ishikawa and M.~Wakayama, \emph{Minor summation formula of Pfaffians}, Linear Multilinear Algebra \textbf{39} (1995), no.~3, 285--305. \url{https://doi.org/10.1080/03081089508818403}
+
+\bibitem{krattenthaler2001}
+C.~Krattenthaler, \emph{Advanced determinant calculus}, in \emph{The Andrews Festschrift}, Springer, Berlin, 2001, pp.~349--426. \url{https://doi.org/10.1007/978-3-642-56513-7_17}
+
+\bibitem{kreweras1965}
+G.~Kreweras, \emph{Sur une classe de problemes de denombrement lies au treillis des partitions des entiers}, Cahiers Bur. Univ. Rech. Oper. Inst. Statist. Univ. Paris \textbf{6} (1965), 9--107.
+
+\bibitem{lindstrom1973}
+B.~Lindstrom, \emph{On the vector representations of induced matroids}, Bull. London Math. Soc. \textbf{5} (1973), no.~1, 85--90. \url{https://doi.org/10.1112/blms/5.1.85}
+
+\bibitem{macmahon1916}
+P.~A. MacMahon, \emph{Combinatory Analysis}, Vol.~II, Cambridge Univ. Press, Cambridge, 1916.
+
+\bibitem{mason1984}
+R.~C. Mason, \emph{Diophantine Equations over Function Fields}, London Math. Soc. Lecture Note Ser., vol.~96, Cambridge Univ. Press, Cambridge, 1984. \url{https://doi.org/10.1017/CBO9780511752490}
+
+\bibitem{okada1989}
+S.~Okada, \emph{On the generating functions for certain classes of plane partitions}, J. Combin. Theory Ser.~A \textbf{51} (1989), no.~1, 1--23. \url{https://doi.org/10.1016/0097-3165(89)90073-3}
+
+\bibitem{stanley1999}
+R.~P. Stanley, \emph{Enumerative Combinatorics}, Vol.~2, Cambridge Stud. Adv. Math., vol.~62, Cambridge Univ. Press, Cambridge, 1999. \url{https://doi.org/10.1017/CBO9780511609589}
+
+\bibitem{stembridge1990}
+J.~R. Stembridge, \emph{Nonintersecting paths, Pfaffians, and plane partitions}, Adv. Math. \textbf{83} (1990), no.~1, 96--131. \url{https://doi.org/10.1016/0001-8708(90)90070-4}
+
+\bibitem{stothers1981}
+W.~W. Stothers, \emph{Polynomial identities and Hauptmoduln}, Quart. J. Math. Oxford Ser.~(2) \textbf{32} (1981), no.~3, 349--370. \url{https://doi.org/10.1093/qmath/32.3.349}
+
+\end{thebibliography}
+
+\end{document}
