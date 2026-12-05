@@ -3993,12 +3993,12 @@ private lemma n5 {L o O Z : ℕ} (h : n4 L o = n4 O Z) :
   add_zero,zero_add] at h0 h1
  exact⟨h0,h1⟩
 private lemma n6 (P Q : lg) (i j : ℕ) :
- (P.aeval (fW (0:lm))*Q.aeval (fW (1:lm))).coeff
-  (n4 i j) =
- P.coeff i*Q.coeff j:=by
- rw[cT,cT,fs]
- simp only[fr,eO,MvPolynomial.algebraMap_eq,mul_mul_mul_comm,<-MvPolynomial.C_mul,dc,db,
-  df,mv_mm,dg,mul_ite,mul_one,mul_zero]
+ (P.aeval (fW (0:lm))*Q.aeval (fW (1:lm))).coeff (n4 i j) = P.coeff i*Q.coeff j:=by
+ have hM (a b:ℂ) (u v:ℕ) : (MvPolynomial.C a*MvPolynomial.monomial (Finsupp.single (0:lm) u) 1*
+  (MvPolynomial.C b*MvPolynomial.monomial (Finsupp.single (1:lm) v) 1)).coeff (n4 i j) =
+  if n4 u v=n4 i j then a*b else 0:=by
+   rw[mul_mul_mul_comm,← MvPolynomial.C_mul,mv_mm,one_mul,db,dg];split_ifs <;> simp_all[n4]
+ rw[cT,cT,fs];simp only[fr,eO,MvPolynomial.algebraMap_eq,dc,df,hM]
  by_cases Z:i < P.natDegree+1
  · rw[io i]
    · by_cases O:j < Q.natDegree+1
@@ -4445,11 +4445,11 @@ private lemma oh (d : ℕ) (f g : lg) (o L O h x y : ℂ) :
   (ob d (f.aeval (fT o*fW 0+fT L*fW 1) *g.aeval (fT O*fW 0+fT h*fW 1))) =∑k∈Finset.antidiagonal d,
    (f.coeff k.1*(o*x+L*y)^k.1) *(g.coeff k.2*(O*x+h*y)^k.2):=by
  rw[<-od,eh,Polynomial.coeff_mul];refine gF rfl fun k _ => ?_;rw[od,od,og,og]
-private lemma oi (m d : ℕ) (hd : 2 * m < d) :
- ob d (n8 m)=0:=by
+private lemma oi (m d : ℕ) (hd : 2 * m < d) : ob d (n8 m)=0:=by
  simp only[ob];refine sum_eq_zero fun i hi=> ?_
  have hc:(n8 m).coeff (n4 i (d-i))=0:=by
-  simp only[n8,MvPolynomial.coeff_sub,dc]
+  have ms (p q:lf) k:(p-q).coeff k=p.coeff k-q.coeff k:=eq_sub_of_add_eq
+   ((mv_ca k _ q).symm.trans (by rw[sub_add_cancel]));simp only[n8,ms,dc]
   have h1:∀s∈range (m+1),(nO ℂ s).coeff i*(nO ℂ s).coeff (d-i)=0:=fun s L=>by
    have h:=je L;by_cases o:s < i
    · rw[gk (by rw[nQ];omega),zero_mul]
@@ -4464,13 +4464,13 @@ private lemma oi (m d : ℕ) (hd : 2 * m < d) :
 private lemma oj (m : ℕ) (hm : 1 ≤ m) (x y : ℂ) :
  MvPolynomial.eval ![x,y] (ob (2*m) (n8 m)) =((m.factorial*(m+1).factorial:ℕ):ℂ)⁻¹ *
    (x^(m-1)*y^m*(((m+1:ℕ):ℂ)*x-(m:ℂ)*y)):=by
- simp only[ob,map_sum,map_mul,map_pow,j1,j2,
-  cons_val_zero,cons_val_one]
+ simp only[ob,map_sum,map_mul,map_pow,j1,j2,cons_val_zero,cons_val_one]
+ have ms (p q:lf) k:(p-q).coeff k=p.coeff k-q.coeff k:=
+  eq_sub_of_add_eq ((mv_ca k _ q).symm.trans (by rw[sub_add_cancel]))
  have a6:∀i∈range (2*m+1),(n8 m).coeff (n4 i (2*m-i)) =
    if i=m then ((m.factorial:ℂ)⁻¹)*((m.factorial:ℂ)⁻¹)
-   else if i=m-1 then -(((m-1).factorial:ℂ)⁻¹*((m+1).factorial:ℂ)⁻¹)
-   else 0:=by
-  intro i hi;simp only[n8,MvPolynomial.coeff_sub,dc,n6]
+   else if i=m-1 then -(((m-1).factorial:ℂ)⁻¹*((m+1).factorial:ℂ)⁻¹) else 0:=by
+  intro i hi;simp only[n8,ms,dc,n6]
   have ai:∀s:ℕ,(nO ℂ s).coeff s=(s.factorial:ℂ)⁻¹ :=fun s=>by
    have:=nR ℂ s;rwa[Polynomial.leadingCoeff,nQ] at this
   have o:∀s k:ℕ,s < k->(nO ℂ s).coeff k=0:=fun s k hsk =>gk (by rwa[nQ]);by_cases ak:i=m
